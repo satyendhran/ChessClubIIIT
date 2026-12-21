@@ -225,7 +225,8 @@
       gap: 8px;
     }
 
-    .tb-btn {
+    .tb-btn,
+    body.lobby-page .lobby-topbar .theme-toggle {
       height: 32px;
       padding: 0 12px;
       font-family: var(--font-body);
@@ -240,15 +241,18 @@
       transition: opacity 120ms ease, transform 90ms ease;
     }
 
-    .tb-btn:hover {
+    .tb-btn:hover,
+    body.lobby-page .lobby-topbar .theme-toggle:hover {
       opacity: 0.9;
     }
 
-    .tb-btn:active {
+    .tb-btn:active,
+    body.lobby-page .lobby-topbar .theme-toggle:active {
       transform: scale(0.96);
     }
 
-    body.lobby-page.mode-flat .tb-btn {
+    body.lobby-page.mode-flat .tb-btn,
+    body.lobby-page.mode-flat .lobby-topbar .theme-toggle {
       border-radius: var(--l-radius);
       background: var(--l-surface-alt);
       border-color: var(--l-border);
@@ -383,16 +387,13 @@
     /* Mobile swipeable piece strip (#7) */
     .mobile-piece-strip {
       display: none;
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 248px;
-      z-index: 25;
-      padding: 0 12px;
       gap: 8px;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      padding: 0 0 12px;
+      margin: -4px 0 8px;
+      border-bottom: 1px solid rgba(27, 16, 48, 0.08);
     }
 
     .mobile-piece-strip::-webkit-scrollbar {
@@ -1249,18 +1250,17 @@
 
     <div class="glass-tags" id="glass-tags"></div>
 
-    <!-- Mobile swipeable piece strip (#7) -->
-    <div class="mobile-piece-strip" id="mobile-piece-strip" role="tablist" aria-label="Play modes">
-      <button type="button" class="mobile-piece-pill active" data-mode="0">Knight · Quick play</button>
-      <button type="button" class="mobile-piece-pill" data-mode="1">Queen · Tournaments</button>
-      <button type="button" class="mobile-piece-pill" data-mode="2">Bishop · Watch live</button>
-      <button type="button" class="mobile-piece-pill" data-mode="3">Rook · Challenges</button>
-      <button type="button" class="mobile-piece-pill" data-mode="4">King · Profile</button>
-      <button type="button" class="mobile-piece-pill" data-mode="5">Pawn · All features</button>
-    </div>
-
     <!-- Bottom Practical White Card -->
     <section class="glass-card" aria-live="polite">
+      <!-- Mobile swipeable piece strip (#7) -->
+      <div class="mobile-piece-strip" id="mobile-piece-strip" role="tablist" aria-label="Play modes">
+        <button type="button" class="mobile-piece-pill active" data-mode="0">Knight · Quick play</button>
+        <button type="button" class="mobile-piece-pill" data-mode="1">Queen · Tournaments</button>
+        <button type="button" class="mobile-piece-pill" data-mode="2">Bishop · Watch live</button>
+        <button type="button" class="mobile-piece-pill" data-mode="3">Rook · Challenges</button>
+        <button type="button" class="mobile-piece-pill" data-mode="4">King · Profile</button>
+        <button type="button" class="mobile-piece-pill" data-mode="5">Pawn · All features</button>
+      </div>
       <div class="gc-head">
         <button type="button" class="gc-nav" id="gc-prev" aria-label="Previous piece">&lsaquo;</button>
         <h2 class="gc-title" id="gc-name">Quick play</h2>
@@ -1640,13 +1640,22 @@
       }
 
       let glassCtrl = null;
+      let quickPlayTimer = null;
+
+      function cancelQuickPlay() {
+        if (quickPlayTimer) {
+          clearTimeout(quickPlayTimer);
+          quickPlayTimer = null;
+        }
+        state.searching = false;
+        if (glassCtrl) glassCtrl.setSearching(false);
+      }
 
       function selectMode(idx) {
+        cancelQuickPlay();
         state.sel = ((idx % 6) + 6) % 6;
         state.pick = state.sel === 0 ? Math.max(0, TC_OPTIONS.indexOf(state.lastClock)) : 0;
-        state.searching = false;
         if (glassCtrl) {
-          glassCtrl.setSearching(false);
           glassCtrl.selectMode(state.sel);
         }
         renderGlassCard();
@@ -1663,13 +1672,15 @@
       });
 
       function launchQuickPlay(tc) {
+        cancelQuickPlay();
         state.lastClock = tc;
         localStorage.setItem('chess-club-last-clock', tc);
         state.searching = true;
         if (glassCtrl) glassCtrl.setSearching(true);
         document.getElementById('gc-info').textContent = `Opening Lichess ${tc} invite...`;
         document.getElementById('gc-go').textContent = 'Cancel';
-        setTimeout(() => {
+        quickPlayTimer = setTimeout(() => {
+          quickPlayTimer = null;
           window.open(lichessFriendUrl(tc), '_blank', 'noopener,noreferrer');
           state.searching = false;
           if (glassCtrl) glassCtrl.setSearching(false);
@@ -1679,8 +1690,7 @@
 
       document.getElementById('gc-go')?.addEventListener('click', () => {
         if (state.searching) {
-          state.searching = false;
-          if (glassCtrl) glassCtrl.setSearching(false);
+          cancelQuickPlay();
           renderGlassCard();
           return;
         }
@@ -1710,6 +1720,7 @@
           closePopover();
           return;
         }
+        if (state.viewMode === 'flat' || drawer?.classList.contains('open')) return;
         if (e.key >= '1' && e.key <= '6') {
           selectMode(Number(e.key) - 1);
         } else if (e.key === 'ArrowLeft') {
@@ -2112,11 +2123,19 @@
         glassCtrl.updateLiveMatches(state.live);
       }
 
-      /* Watch theme changes so 3D scene swaps White ↔ Black glass pieces live */
+      /* Watch theme changes (both explicit data-theme toggle and OS Auto mode) so 3D scene swaps White ↔ Black glass pieces live */
       const observer = new MutationObserver(() => {
         if (glassCtrl) glassCtrl.setTheme(detectIsDark());
       });
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      const colorSchemeMQ = window.matchMedia('(prefers-color-scheme: dark)');
+      if (colorSchemeMQ.addEventListener) {
+        colorSchemeMQ.addEventListener('change', () => {
+          if (!document.documentElement.getAttribute('data-theme') && glassCtrl) {
+            glassCtrl.setTheme(detectIsDark());
+          }
+        });
+      }
 
       renderGlassCard();
       renderFlatView();

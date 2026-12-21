@@ -414,8 +414,13 @@ class LichessChallengeFlowTests(TestCase):
         c_bob.force_login(self.bob)
         acc1 = c_bob.post(f'/match/api/challenge/{ch1_id}/accept/')
         self.assertEqual(acc1.status_code, 200)
-        self.assertIn('lichess.org/game1111?color=', acc1.json()['redirect_url'])
-        self.assertEqual(acc1.json()['spectate_url'], 'https://lichess.org/game1111')
+        acc1_data = acc1.json()
+        self.assertIn('lichess.org/game1111?color=', acc1_data['redirect_url'])
+        self.assertEqual(acc1_data['spectate_url'], 'https://lichess.org/game1111')
+        self.assertEqual(acc1_data['opponent'], self.alice.display_name)
+        self.assertIsNotNone(acc1_data['opponent_rating'])
+        self.assertIn(acc1_data['color'], ('white', 'black'))
+        self.assertEqual(acc1_data['time_control'], '5+3')
 
         # Carol accepts while Alice is already in a live match (multi-match allowed)
         c_carol = Client(HTTP_HOST='localhost')
@@ -428,6 +433,10 @@ class LichessChallengeFlowTests(TestCase):
         poll = c_alice.get('/match/api/challenges/status/').json()
         self.assertTrue(poll['matched'])
         self.assertEqual(len(poll['matches']), 2)
+        self.assertEqual(poll['opponent'], self.bob.display_name)
+        self.assertIsNotNone(poll['opponent_rating'])
+        self.assertIn(poll['color'], ('white', 'black'))
+        self.assertEqual(poll['time_control'], '5+3')
 
         # Both matches appear in live_matches with spectator links
         lobby = Client(HTTP_HOST='localhost').get('/match/api/lobby/data/').json()

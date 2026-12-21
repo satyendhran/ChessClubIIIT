@@ -33,7 +33,7 @@
     return tex;
   }
 
-  function createMiniBoardTexture(T, isDark, seed) {
+  function createMiniBoardTexture(T, isDark, seed, game) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
@@ -47,30 +47,54 @@
         ctx.fillRect(f * sq, r * sq, sq, sq);
       }
     }
-    // Simple stylized pieces to evoke a game in progress
-    const pieces = [
-      [0, 4, true], [7, 4, false], [3, 3, true], [4, 4, false],
-      [2, 5, false], [5, 2, true], [1, 1, false], [6, 6, true],
-      [3 + (seed % 2), 2, true], [4 - (seed % 2), 5, false],
-      [1, 6, false], [6, 1, true],
-    ];
-    pieces.forEach(([r, f, isWhite]) => {
-      const cx = f * sq + sq / 2;
-      const cy = r * sq + sq / 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, sq * 0.28, 0, Math.PI * 2);
-      ctx.fillStyle = isWhite ? '#ffffff' : '#18112b';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = isWhite ? '#3a3058' : '#cfc9e2';
-      ctx.stroke();
-    });
+    if (game) {
+      // Stylized pieces to evoke an active game in progress
+      const pieces = [
+        [0, 4, true], [7, 4, false], [3, 3, true], [4, 4, false],
+        [2, 5, false], [5, 2, true], [1, 1, false], [6, 6, true],
+        [3 + (seed % 2), 2, true], [4 - (seed % 2), 5, false],
+        [1, 6, false], [6, 1, true],
+      ];
+      pieces.forEach(([r, f, isWhite]) => {
+        const cx = f * sq + sq / 2;
+        const cy = r * sq + sq / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sq * 0.28, 0, Math.PI * 2);
+        ctx.fillStyle = isWhite ? '#ffffff' : '#18112b';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = isWhite ? '#3a3058' : '#cfc9e2';
+        ctx.stroke();
+      });
+      // Bottom caption strip with real pairing
+      ctx.fillStyle = 'rgba(20, 12, 42, 0.82)';
+      ctx.fillRect(0, 204, 256, 52);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      const label = `${game.white_name || 'White'} vs ${game.black_name || 'Black'}`;
+      ctx.fillText(label.length > 24 ? label.slice(0, 23) + '…' : label, 128, 228);
+      ctx.fillStyle = '#ff9a76';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(`LIVE · ${game.time_control || 'Lichess'}`, 128, 247);
+    } else {
+      // Graceful fallback when fewer than 3 club games are live
+      ctx.fillStyle = isDark ? 'rgba(18, 11, 38, 0.72)' : 'rgba(255, 255, 255, 0.76)';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = isDark ? '#f7f4ff' : '#1b1030';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(seed === 1 ? 'Lichess TV' : 'Open slot', 128, 122);
+      ctx.fillStyle = isDark ? '#c2b8da' : '#524869';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(seed === 1 ? 'Click to watch top games' : 'No live club game', 128, 146);
+    }
     const tex = new T.CanvasTexture(c);
     tex.encoding = T.sRGBEncoding;
     return tex;
   }
 
-  function buildEnvironment(T, renderer, isDark) {
+  function buildEnvironmentRT(T, renderer, isDark) {
     const envScene = new T.Scene();
     envScene.background = new T.Color(isDark ? '#1a1034' : '#e6e2f2');
     const lights = isDark
@@ -99,7 +123,13 @@
     const pmrem = new T.PMREMGenerator(renderer);
     const rt = pmrem.fromScene(envScene, 0.035);
     pmrem.dispose();
-    return rt.texture;
+    envScene.traverse(o => {
+      if (o.isMesh) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+    });
+    return rt;
   }
 
   function makeGlassMaterial(T, isDark) {
@@ -376,8 +406,9 @@
     let edgePawnMat = makeEdgePawnMaterial(T, isDark);
     let opponentMat = makeOpponentMaterial(T, isDark);
 
+    let envTarget = buildEnvironmentRT(T, renderer, isDark);
     scene.background = createBackdropTexture(T, isDark);
-    scene.environment = buildEnvironment(T, renderer, isDark);
+    scene.environment = envTarget.texture;
 
     const pieceBuilders = buildSculptedPieces(T, glassMat);
     const pieces = pieceBuilders.main.map((fn, i) => {
@@ -462,9 +493,17 @@
     scene.add(edgePawnGroup);
     let edgePawns = [];
 
+    function disposeGroupGeometries(group) {
+      group.traverse(o => {
+        if (o.isMesh && o.geometry) o.geometry.dispose();
+      });
+    }
+
     function rebuildEdgePawns(challenges) {
       while (edgePawnGroup.children.length) {
-        edgePawnGroup.remove(edgePawnGroup.children[0]);
+        const child = edgePawnGroup.children[0];
+        disposeGroupGeometries(child);
+        edgePawnGroup.remove(child);
       }
       edgePawns = [];
       const list = (challenges || []).slice(0, 8);
@@ -486,10 +525,22 @@
       });
     }
 
+    function refreshMiniBoardTextures() {
+      liveBoards.forEach((lb, i) => {
+        if (lb.face.material.map) lb.face.material.map.dispose();
+        lb.face.material.map = createMiniBoardTexture(T, isDark, i + 1, lb.data);
+        lb.face.material.needsUpdate = true;
+        lb.frame.material.color.set(isDark ? '#d9d0f2' : '#3a3250');
+      });
+    }
+
     function applyTheme(dark) {
       isDark = Boolean(dark);
+      if (scene.background && scene.background.dispose) scene.background.dispose();
       scene.background = createBackdropTexture(T, isDark);
-      scene.environment = buildEnvironment(T, renderer, isDark);
+      if (envTarget) envTarget.dispose();
+      envTarget = buildEnvironmentRT(T, renderer, isDark);
+      scene.environment = envTarget.texture;
 
       const newGlass = makeGlassMaterial(T, isDark);
       const newGhost = makeGhostMaterial(T, isDark);
@@ -524,12 +575,7 @@
         m.material.opacity = isDark ? 0.84 : 0.9;
       });
 
-      liveBoards.forEach((lb, i) => {
-        lb.face.material.map.dispose();
-        lb.face.material.map = createMiniBoardTexture(T, isDark, i + 1);
-        lb.face.material.needsUpdate = true;
-        lb.frame.material.color.set(isDark ? '#d9d0f2' : '#3a3250');
-      });
+      refreshMiniBoardTextures();
     }
 
     function setSize() {
@@ -632,9 +678,15 @@
       }
     }
 
+    function onPointerLeave() {
+      if (config.onHoverChallenge) config.onHoverChallenge(null, 0, 0);
+      canvas.style.cursor = 'grab';
+    }
+
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointerleave', onPointerLeave);
 
     function selectMode(idx) {
       sel = ((idx % 6) + 6) % 6;
@@ -789,6 +841,7 @@
         liveBoards.forEach((lb, i) => {
           lb.data = list[i] || null;
         });
+        refreshMiniBoardTextures();
       },
       showOpponentScene: function () {
         opponentActive = true;
@@ -805,6 +858,21 @@
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerdown', onPointerDown);
         canvas.removeEventListener('pointerup', onPointerUp);
+        canvas.removeEventListener('pointerleave', onPointerLeave);
+        while (edgePawnGroup.children.length) {
+          const child = edgePawnGroup.children[0];
+          disposeGroupGeometries(child);
+          edgePawnGroup.remove(child);
+        }
+        liveBoards.forEach(lb => {
+          if (lb.face.material.map) lb.face.material.map.dispose();
+        });
+        if (scene.background && scene.background.dispose) scene.background.dispose();
+        if (envTarget) envTarget.dispose();
+        glassMat.dispose();
+        ghostMat.dispose();
+        edgePawnMat.dispose();
+        opponentMat.dispose();
         renderer.dispose();
       },
     };
