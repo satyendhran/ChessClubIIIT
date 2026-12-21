@@ -17,23 +17,23 @@
        ===================================================================== */
     body.lobby-page {
       /* Glass mode — Light default */
-      --g-bg: #ebe7f4;
-      --g-text: #1b1030;
-      --g-text-muted: #524869;
-      --g-nav-bg: rgba(255, 255, 255, 0.72);
-      --g-nav-border: rgba(27, 16, 48, 0.1);
-      --g-tag-bg: rgba(255, 255, 255, 0.88);
-      --g-tag-text: #1b1030;
+      --g-bg: #dcd5ee;
+      --g-text: #140b24;
+      --g-text-muted: #4b4062;
+      --g-nav-bg: rgba(255, 255, 255, 0.84);
+      --g-nav-border: rgba(20, 11, 36, 0.14);
+      --g-tag-bg: rgba(255, 255, 255, 0.94);
+      --g-tag-text: #140b24;
       --g-card-bg: #ffffff;
-      --g-card-text: #1b1030;
-      --g-card-muted: #5a5070;
+      --g-card-text: #140b24;
+      --g-card-muted: #524769;
       --g-chip-bg: #ece8f6;
-      --g-chip-active-bg: #1b1030;
+      --g-chip-active-bg: #140b24;
       --g-chip-active-text: #ffffff;
       --g-cta: #d94814;
-      --g-cta-hover: #bd3c0e;
+      --g-cta-hover: #be3b0d;
       --g-cta-text: #ffffff;
-      --g-border: rgba(27, 16, 48, 0.12);
+      --g-border: rgba(20, 11, 36, 0.14);
 
       /* Flat mode — Light palette */
       --l-bg: #F3F2EE;
@@ -431,8 +431,10 @@
       text-align: center;
       padding: 18px 22px calc(20px + env(safe-area-inset-bottom, 0px));
       border-radius: 26px 26px 0 0;
+      border: 1px solid var(--g-border);
+      border-bottom: 0;
       z-index: 30;
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 -10px 40px rgba(20, 11, 36, 0.16);
     }
 
     .gc-head {
@@ -478,15 +480,44 @@
       color: var(--g-card-muted);
     }
 
+    @keyframes squashPop {
+      0% { transform: scale(1, 1); }
+      35% { transform: scale(1.07, 0.91); }
+      70% { transform: scale(0.97, 1.04); }
+      100% { transform: scale(1, 1); }
+    }
+
+    .is-squashing {
+      animation: squashPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     .gc-opts {
-      display: flex;
-      gap: 8px;
+      position: relative;
+      display: inline-flex;
+      gap: 4px;
       justify-content: center;
       align-items: center;
       flex-wrap: wrap;
+      padding: 4px;
+      border-radius: 99px;
+      background: var(--g-chip-bg);
+    }
+
+    .gc-opt-glide {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: 36px;
+      border-radius: 99px;
+      background: var(--g-chip-active-bg);
+      pointer-events: none;
+      transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1), width 210ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+      z-index: 0;
     }
 
     .gc-chip {
+      position: relative;
+      z-index: 1;
       border: 0;
       border-radius: 99px;
       min-height: 36px;
@@ -494,18 +525,17 @@
       font-family: inherit;
       font-size: 0.875rem;
       font-weight: 500;
-      background: var(--g-chip-bg);
+      background: transparent;
       color: var(--g-card-text);
       cursor: pointer;
-      transition: background-color 120ms ease, color 120ms ease, transform 90ms ease;
+      transition: color 140ms ease, transform 90ms ease;
     }
 
     .gc-chip:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
 
     .gc-chip[aria-pressed="true"] {
-      background: var(--g-chip-active-bg);
       color: var(--g-chip-active-text);
     }
 
@@ -517,6 +547,8 @@
     }
 
     .gc-cta {
+      position: relative;
+      overflow: hidden;
       flex: 1;
       border: 0;
       border-radius: 99px;
@@ -528,7 +560,22 @@
       background: var(--g-cta);
       color: var(--g-cta-text);
       cursor: pointer;
-      transition: background-color 120ms ease, transform 90ms ease;
+      transition: background-color 120ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .gc-cta::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    .gc-cta.is-progress::before {
+      width: 100%;
+      transition: width 650ms linear;
     }
 
     .gc-cta:hover {
@@ -1572,6 +1619,27 @@
         return `https://lichess.org/?time=${encodeURIComponent(m)}&increment=${encodeURIComponent(i || '0')}#ai`;
       }
 
+      function triggerSquash(el) {
+        if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        el.classList.remove('is-squashing');
+        void el.offsetWidth;
+        el.classList.add('is-squashing');
+      }
+
+      /* Subtle magnetic pull (#3) on primary CTA */
+      const mainCtaBtn = document.getElementById('gc-go');
+      if (mainCtaBtn && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        mainCtaBtn.addEventListener('pointermove', (e) => {
+          const r = mainCtaBtn.getBoundingClientRect();
+          const dx = Math.max(-5, Math.min(5, ((e.clientX - r.left) / r.width - 0.5) * 10));
+          const dy = Math.max(-3, Math.min(3, ((e.clientY - r.top) / r.height - 0.5) * 6));
+          mainCtaBtn.style.transform = `translate(${dx}px, ${dy}px)`;
+        });
+        mainCtaBtn.addEventListener('pointerleave', () => {
+          mainCtaBtn.style.transform = '';
+        });
+      }
+
       /* ===== Flat/3D View Mode Toggle (#8) ===== */
       const modeToggleBtn = document.getElementById('view-mode-toggle');
       function applyViewMode(mode) {
@@ -1581,7 +1649,11 @@
         localStorage.setItem('chess-club-lobby-mode', state.viewMode);
       }
       applyViewMode(state.viewMode);
-      modeToggleBtn?.addEventListener('click', () => applyViewMode(state.viewMode === 'flat' ? 'glass' : 'flat'));
+      modeToggleBtn?.addEventListener('click', () => {
+        triggerSquash(modeToggleBtn);
+        applyViewMode(state.viewMode === 'flat' ? 'glass' : 'flat');
+      });
+      document.querySelector('.theme-toggle')?.addEventListener('click', (e) => triggerSquash(e.currentTarget));
 
       /* ===== Floating Tags for 3D Pieces ===== */
       const tagsContainer = document.getElementById('glass-tags');
@@ -1596,11 +1668,22 @@
       });
 
       /* ===== Bottom Card Rendering ===== */
+      function positionOptGlide(optsEl) {
+        const glide = optsEl.querySelector('.gc-opt-glide');
+        const active = optsEl.querySelector('.gc-chip[aria-pressed="true"]');
+        if (!glide || !active) return;
+        glide.style.width = `${active.offsetWidth}px`;
+        glide.style.transform = `translateX(${active.offsetLeft}px)`;
+        glide.style.opacity = '1';
+      }
+
       function renderGlassCard() {
         const m = MODES[state.sel];
         document.getElementById('gc-name').textContent = m.name;
         document.getElementById('gc-info').textContent = m.info;
-        document.getElementById('gc-go').textContent = state.searching ? 'Cancel' : m.cta;
+        const goBtn = document.getElementById('gc-go');
+        goBtn.textContent = state.searching ? 'Cancel' : m.cta;
+        goBtn.classList.toggle('is-progress', state.searching);
 
         const againBtn = document.getElementById('gc-again');
         if (againBtn) {
@@ -1609,7 +1692,9 @@
         }
 
         const optsEl = document.getElementById('gc-opts');
-        optsEl.replaceChildren(...m.opts.map((label, i) => {
+        const glideEl = document.createElement('div');
+        glideEl.className = 'gc-opt-glide';
+        const chips = m.opts.map((label, i) => {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'gc-chip';
@@ -1617,10 +1702,14 @@
           b.setAttribute('aria-pressed', String(i === state.pick));
           b.onclick = () => {
             state.pick = i;
-            renderGlassCard();
+            triggerSquash(b);
+            optsEl.querySelectorAll('.gc-chip').forEach((c, ci) => c.setAttribute('aria-pressed', String(ci === i)));
+            positionOptGlide(optsEl);
           };
           return b;
-        }));
+        });
+        optsEl.replaceChildren(glideEl, ...chips);
+        requestAnimationFrame(() => positionOptGlide(optsEl));
 
         const extraEl = document.getElementById('gc-extra');
         extraEl.innerHTML = '';
@@ -1682,7 +1771,11 @@
         state.searching = true;
         if (glassCtrl) glassCtrl.setSearching(true);
         document.getElementById('gc-info').textContent = `Opening Lichess ${tc} invite...`;
-        document.getElementById('gc-go').textContent = 'Cancel';
+        const goBtn = document.getElementById('gc-go');
+        goBtn.textContent = 'Cancel';
+        goBtn.classList.remove('is-progress');
+        void goBtn.offsetWidth;
+        goBtn.classList.add('is-progress');
         quickPlayTimer = setTimeout(() => {
           quickPlayTimer = null;
           window.open(lichessFriendUrl(tc), '_blank', 'noopener,noreferrer');

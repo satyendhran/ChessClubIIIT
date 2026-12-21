@@ -22,9 +22,9 @@
       grad.addColorStop(0.42, '#241445');
       grad.addColorStop(1, '#0c071e');
     } else {
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.48, '#eae6f4');
-      grad.addColorStop(1, '#d2cbe3');
+      grad.addColorStop(0, '#fcfbff');
+      grad.addColorStop(0.45, '#e2dcef');
+      grad.addColorStop(1, '#c3b9da');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
@@ -96,7 +96,7 @@
 
   function buildEnvironmentRT(T, renderer, isDark) {
     const envScene = new T.Scene();
-    envScene.background = new T.Color(isDark ? '#1a1034' : '#e6e2f2');
+    envScene.background = new T.Color(isDark ? '#1a1034' : '#3d3552');
     const lights = isDark
       ? [
           ['#ff6a2a', -6, 2.5, 2.5, 3.2],
@@ -106,11 +106,11 @@
           ['#fff0dc', -3, 3.5, 7, 2.4],
         ]
       : [
-          ['#ffffff', -6, 6, 4, 2.4],
-          ['#b8d4ff', 6, 5, 2, 2.0],
-          ['#fff5ea', 0, 10, 0, 2.2],
-          ['#d9c8ff', 0, 2, -6, 1.8],
-          ['#ffe8dc', -2, 3, 7, 1.7],
+          ['#ffffff', -5.5, 5, 4, 3.4],
+          ['#a9dbff', 6, 3.5, 2.5, 2.8],
+          ['#ffffff', 0, 9, 0, 3.2],
+          ['#ffc8a8', -3.5, 2, -6, 2.4],
+          ['#f4eeff', 2.5, 3, 7, 2.2],
         ];
     lights.forEach(([col, x, y, z, intensity]) => {
       const orb = new T.Mesh(
@@ -149,19 +149,19 @@
         envMapIntensity: 1.9,
       });
     }
-    // Light mode -> Black smoked obsidian glass pieces
+    // Light mode -> Deep glossy black smoked obsidian glass pieces
     return new T.MeshPhysicalMaterial({
-      color: '#1b1529',
-      roughness: 0.08,
-      metalness: 0.24,
-      transmission: 0.44,
-      thickness: 1.6,
-      ior: 1.58,
-      iridescence: 0.65,
-      iridescenceIOR: 1.6,
+      color: '#110c1c',
+      roughness: 0.06,
+      metalness: 0.36,
+      transmission: 0.1,
+      thickness: 1.8,
+      ior: 1.62,
+      iridescence: 0.85,
+      iridescenceIOR: 1.7,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.75,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.25,
     });
   }
 
@@ -197,11 +197,11 @@
 
   function makeGhostMaterial(T, isDark) {
     return new T.MeshStandardMaterial({
-      color: isDark ? '#8b79b6' : '#58516b',
-      metalness: isDark ? 0.78 : 0.45,
-      roughness: isDark ? 0.28 : 0.38,
+      color: isDark ? '#8b79b6' : '#3d3452',
+      metalness: isDark ? 0.78 : 0.5,
+      roughness: isDark ? 0.28 : 0.32,
       transparent: true,
-      opacity: isDark ? 0.42 : 0.22,
+      opacity: isDark ? 0.42 : 0.28,
     });
   }
 
@@ -444,11 +444,11 @@
         const tMat = new T.MeshStandardMaterial({
           color: isDark
             ? (isDarkSq ? '#110b22' : '#7b739c')
-            : (isDarkSq ? '#9f98b8' : '#f3f1f9'),
-          metalness: isDark ? 0.52 : 0.16,
-          roughness: isDark ? 0.22 : 0.32,
+            : (isDarkSq ? '#6e658a' : '#f4f2fa'),
+          metalness: isDark ? 0.52 : 0.22,
+          roughness: isDark ? 0.22 : 0.24,
           transparent: true,
-          opacity: isDark ? 0.84 : 0.9,
+          opacity: isDark ? 0.84 : 0.92,
         });
         tMat.userData.isDarkSq = Boolean(isDarkSq);
         const mesh = new T.Mesh(tileGeom, tMat);
@@ -568,11 +568,11 @@
         m.material.color.set(
           isDark
             ? (dSq ? '#110b22' : '#7b739c')
-            : (dSq ? '#9f98b8' : '#f3f1f9')
+            : (dSq ? '#6e658a' : '#f4f2fa')
         );
-        m.material.metalness = isDark ? 0.52 : 0.16;
-        m.material.roughness = isDark ? 0.22 : 0.32;
-        m.material.opacity = isDark ? 0.84 : 0.9;
+        m.material.metalness = isDark ? 0.52 : 0.22;
+        m.material.roughness = isDark ? 0.22 : 0.24;
+        m.material.opacity = isDark ? 0.84 : 0.92;
       });
 
       refreshMiniBoardTextures();
