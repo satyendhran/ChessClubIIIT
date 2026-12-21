@@ -3159,19 +3159,24 @@
 
       /* Poll when a waiting open challenge is active so creator sees opponent join live */
       setInterval(async () => {
-        if (!chubActiveSeek || chubActiveSeek.matched) return;
+        if (document.hidden) return;
         await refreshLobby();
-        const stillWaiting = state.waiting.some(w => w.id === chubActiveSeek.match_id);
-        if (!stillWaiting) {
-          const liveHit = state.live.find(g => g.id === chubActiveSeek.match_id);
-          if (liveHit) {
-            const opp = chubActiveSeek.color === 'white' ? liveHit.black_name : liveHit.white_name;
-            showChubWaitingCard({ ...chubActiveSeek, matched: true, opponent: opp });
-            if (glassCtrl) {
-              glassCtrl.setSearching(false);
-              glassCtrl.showOpponentScene();
+        if (chubModal?.classList.contains('open')) {
+          renderChubDynamicLists();
+        }
+        if (chubActiveSeek && !chubActiveSeek.matched) {
+          const stillWaiting = state.waiting.some(w => w.id === chubActiveSeek.match_id);
+          if (!stillWaiting) {
+            const liveHit = state.live.find(g => g.id === chubActiveSeek.match_id);
+            if (liveHit) {
+              const opp = chubActiveSeek.color === 'white' ? liveHit.black_name : liveHit.white_name;
+              showChubWaitingCard({ ...chubActiveSeek, matched: true, opponent: opp });
+              if (glassCtrl) {
+                glassCtrl.setSearching(false);
+                glassCtrl.showOpponentScene();
+              }
+              showToast(`Opponent joined: ${opp}!`);
             }
-            showToast(`Opponent joined: ${opp}!`);
           }
         }
       }, 4000);
