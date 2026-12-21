@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/<int:match_id>/state/', views.match_state, name='match_state'),
     path('api/lobby/data/', views.lobby_data, name='lobby_data'),
     path('api/open-play/', views.open_play, name='open_play'),
+    path('api/open-play/<int:match_id>/cancel/', views.cancel_open_play, name='cancel_open_play'),
 
     path('api/queue/join/', views.queue_join, name='queue_join'),
     path('api/queue/leave/', views.queue_leave, name='queue_leave'),

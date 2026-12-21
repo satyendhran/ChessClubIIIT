@@ -548,3 +548,71 @@ class LichessChallengeFlowTests(TestCase):
         self.assertEqual(match_obj.status, 'LIVE')
         self.assertEqual(match_obj.player_white, self.alice)
         self.assertEqual(match_obj.player_black, self.bob)
+
+    @patch('match.views.create_open_challenge')
+    def test_open_play_custom_clock_color_join_by_id_and_cancel(self, mock_open):
+        mock_open.return_value = {
+            'ok': True,
+            'lichess_game_id': 'cust7401',
+            'spectate_url': 'https://lichess.org/cust7401',
+            'white_url': 'https://lichess.org/cust7401?color=white',
+            'black_url': 'https://lichess.org/cust7401?color=black',
+            'time_control': '7+4',
+        }
+
+        c_alice = Client(HTTP_HOST='localhost')
+        c_alice.force_login(self.alice)
+        created = c_alice.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '7+4', 'color': 'black', 'create_only': True}),
+            content_type='application/json',
+        )
+        self.assertEqual(created.status_code, 200)
+        cd = created.json()
+        self.assertEqual(cd['color'], 'black')
+        self.assertEqual(cd['category'], 'Rapid')
+        self.assertEqual(cd['play_url'], 'https://lichess.org/cust7401?color=black')
+        mid = cd['match_id']
+
+        # Lobby marks it is_mine for Alice, and not is_mine for Bob
+        alice_wait = c_alice.get('/match/api/lobby/data/').json()['waiting_matches']
+        self.assertTrue(alice_wait[0]['is_mine'])
+        self.assertEqual(alice_wait[0]['open_color'], 'white')
+
+        c_bob = Client(HTTP_HOST='localhost')
+        c_bob.force_login(self.bob)
+        bob_wait = c_bob.get('/match/api/lobby/data/').json()['waiting_matches']
+        self.assertFalse(bob_wait[0]['is_mine'])
+
+        # Non-owner cannot cancel
+        self.assertEqual(c_bob.post(f'/match/api/open-play/{mid}/cancel/').status_code, 403)
+
+        # Bob joins by specific match_id -> gets White (opposite of Alice's Black)
+        joined = c_bob.post(
+            '/match/api/open-play/',
+            data=json.dumps({'match_id': mid}),
+            content_type='application/json',
+        )
+        self.assertEqual(joined.status_code, 200)
+        jd = joined.json()
+        self.assertTrue(jd['matched'])
+        self.assertEqual(jd['color'], 'white')
+        self.assertEqual(jd['play_url'], 'https://lichess.org/cust7401?color=white')
+
+        # Create another seek and verify owner can cancel
+        mock_open.return_value = {
+            'ok': True,
+            'lichess_game_id': 'canc9999',
+            'spectate_url': 'https://lichess.org/canc9999',
+            'white_url': 'https://lichess.org/canc9999?color=white',
+            'black_url': 'https://lichess.org/canc9999?color=black',
+            'time_control': '5+3',
+        }
+        c2 = c_alice.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '5+3', 'create_only': True}),
+            content_type='application/json',
+        ).json()
+        cancel_res = c_alice.post(f'/match/api/open-play/{c2["match_id"]}/cancel/')
+        self.assertEqual(cancel_res.status_code, 200)
+        self.assertFalse(Match.objects.filter(pk=c2['match_id']).exists())

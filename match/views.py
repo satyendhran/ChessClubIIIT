@@ -139,15 +139,52 @@ def sync_live_lichess_matches(limit=20, force=False):
     return updated
 
 
-def _serialize_waiting_match(match):
+def _time_control_category(raw_tc):
+    try:
+        _, inc_s, limit_s, _ = parse_time_control(raw_tc)
+        est = limit_s + 40 * inc_s
+        if est < 180:
+            return "Bullet"
+        if est < 480:
+            return "Blitz"
+        if est < 1500:
+            return "Rapid"
+        return "Classical"
+    except ValueError:
+        return "Rapid"
+
+
+def _serialize_waiting_match(match, user=None, session_open_ids=None):
     creator = match.player_white or match.player_black
     open_color = "black" if match.player_black_id is None else "white"
+    tc = match.time_control or "10+0"
+    is_mine = False
+    my_color = None
+    if user and user.is_authenticated:
+        if match.player_white_id == user.id:
+            is_mine = True
+            my_color = "white"
+        elif match.player_black_id == user.id:
+            is_mine = True
+            my_color = "black"
+    elif session_open_ids and match.id in session_open_ids:
+        is_mine = True
+        my_color = "white" if open_color == "black" else "black"
+
+    my_play_url = None
+    if is_mine:
+        my_play_url = (match.white_url if my_color == "white" else match.black_url) or match.lichess_url
+
     return {
         "id": match.id,
         "creator_name": _display_name(creator) or "Guest player",
         "creator_rating": _player_rating(creator) if creator else None,
-        "time_control": match.time_control or "10+0",
+        "time_control": tc,
+        "category": _time_control_category(tc),
         "open_color": open_color,
+        "is_mine": is_mine,
+        "my_color": my_color,
+        "my_play_url": my_play_url,
         "lichess_game_id": match.lichess_game_id,
         "spectate_url": match.lichess_url,
         "start_time": match.start_time.isoformat() if match.start_time else None,
@@ -236,7 +273,7 @@ def _serialize_leaderboard_players(limit=LOBBY_LEADERBOARD_LIMIT):
     return players
 
 
-def lobby_payload(user=None):
+def lobby_payload(user=None, session_open_ids=None):
     stale_cutoff = timezone.now() - timedelta(minutes=20)
     waiting_qs = (
         Match.objects.filter(status="WAIT", start_time__gte=stale_cutoff)
@@ -274,7 +311,7 @@ def lobby_payload(user=None):
             "live": LOBBY_LIVE_LIMIT,
             "recent": LOBBY_RECENT_LIMIT,
         },
-        "waiting_matches": [_serialize_waiting_match(m) for m in waiting_qs],
+        "waiting_matches": [_serialize_waiting_match(m, user=user, session_open_ids=session_open_ids) for m in waiting_qs],
         "live_matches": [_serialize_live_match(m) for m in live_qs],
         "recent_matches": [_serialize_recent_match(m) for m in recent_qs],
         "leaderboard": _serialize_leaderboard_players(),
@@ -332,7 +369,8 @@ def match_view(request, match_id):
 
 def lobby_view(request):
     user = request.user if request.user.is_authenticated else None
-    data = lobby_payload(user=user)
+    session_open_ids = request.session.get("open_play_match_ids") or []
+    data = lobby_payload(user=user, session_open_ids=session_open_ids)
     context = {
         "direct_play": get_direct_play_options(),
         "time_controls": PRESET_TIME_CONTROLS,
@@ -351,20 +389,31 @@ def lobby_view(request):
 
 @require_http_methods(["POST"])
 def open_play(request):
-    """Create or join an open Lichess challenge for a time control.
+    """Create or join an open Lichess challenge for any time control.
 
-    - If an open WAIT match exists for the requested time_control from another player/session,
-      assign the opposite color URL (white_url / black_url) and mark the match LIVE.
-    - Otherwise call Lichess POST /api/challenge/open, store a WAIT match, and return the
-      direct clickable Lichess join URL.
+    Body options:
+      - time_control: 'M+S' (1–180 min, 0–180 sec), e.g. '3+2' or '7+4'
+      - color: 'auto' | 'white' | 'black' (default 'auto' uses color balancer)
+      - match_id: optional ID to join a specific waiting open challenge
+      - create_only: optional bool to force creating a fresh open challenge
     """
     raw_tc = "10+0"
+    preferred_color = "auto"
+    target_match_id = None
+    create_only = False
+
     if request.body:
         try:
             body = json.loads(request.body.decode("utf-8"))
-            if isinstance(body, dict) and body.get("time_control"):
-                raw_tc = body["time_control"]
-        except (ValueError, UnicodeDecodeError):
+            if isinstance(body, dict):
+                if body.get("time_control"):
+                    raw_tc = body["time_control"]
+                if body.get("color") in ("auto", "white", "black"):
+                    preferred_color = body["color"]
+                if body.get("match_id") not in (None, ""):
+                    target_match_id = int(body["match_id"])
+                create_only = bool(body.get("create_only", False))
+        except (ValueError, TypeError, UnicodeDecodeError):
             return JsonResponse({"success": False, "error": "Invalid JSON body."}, status=400)
 
     try:
@@ -380,93 +429,100 @@ def open_play(request):
     stale_cutoff = timezone.now() - timedelta(minutes=20)
 
     with transaction.atomic():
-        waiting_qs = (
+        base_wait_qs = (
             Match.objects.select_for_update()
-            .filter(status="WAIT", time_control=normalized_tc, start_time__gte=stale_cutoff)
+            .filter(status="WAIT", start_time__gte=stale_cutoff)
             .exclude(lichess_game_id="")
-            .order_by("start_time", "id")
         )
 
-        # 1. If this same user/session already has an open waiting match for this clock, reuse it.
-        if user:
-            own_wait = waiting_qs.filter(Q(player_white=user) | Q(player_black=user)).first()
-            if own_wait:
-                own_color = "white" if own_wait.player_white_id == user.id else "black"
-                play_url = own_wait.white_url if own_color == "white" else own_wait.black_url
+        # Direct join of a specific open challenge by match_id.
+        if target_match_id is not None:
+            candidate = base_wait_qs.filter(id=target_match_id).first()
+            if not candidate:
+                return JsonResponse(
+                    {"success": False, "error": "That open challenge is no longer available."},
+                    status=404,
+                )
+            is_owner = (
+                (user and (candidate.player_white_id == user.id or candidate.player_black_id == user.id))
+                or (not user and candidate.id in session_open_ids)
+            )
+            if is_owner:
+                own_color = "white" if (
+                    (user and candidate.player_white_id == user.id)
+                    or (not user and candidate.player_black_id is None)
+                ) else "black"
                 return JsonResponse({
                     "success": True,
                     "matched": False,
                     "reused": True,
-                    "match_id": own_wait.id,
-                    "lichess_game_id": own_wait.lichess_game_id,
-                    "play_url": play_url or own_wait.lichess_url,
-                    "spectate_url": own_wait.lichess_url,
+                    "match_id": candidate.id,
+                    "lichess_game_id": candidate.lichess_game_id,
+                    "play_url": (candidate.white_url if own_color == "white" else candidate.black_url) or candidate.lichess_url,
+                    "spectate_url": candidate.lichess_url,
                     "color": own_color,
-                    "time_control": normalized_tc,
-                    "message": f"Open {normalized_tc} link ready — waiting for an opponent.",
+                    "time_control": candidate.time_control or normalized_tc,
+                    "category": _time_control_category(candidate.time_control or normalized_tc),
+                    "message": "This is your open challenge — click to open it on Lichess.",
                 })
-        elif session_open_ids:
-            own_guest = waiting_qs.filter(id__in=session_open_ids).first()
-            if own_guest:
-                return JsonResponse({
-                    "success": True,
-                    "matched": False,
-                    "reused": True,
-                    "match_id": own_guest.id,
-                    "lichess_game_id": own_guest.lichess_game_id,
-                    "play_url": own_guest.white_url or own_guest.lichess_url,
-                    "spectate_url": own_guest.lichess_url,
-                    "color": "white",
-                    "time_control": normalized_tc,
-                    "message": f"Open {normalized_tc} link ready — waiting for an opponent.",
-                })
+            return _join_open_match(candidate, user)
 
-        # 2. Match into an existing open challenge for this exact time format with opposite color.
-        candidate = waiting_qs.first()
-        if candidate:
-            if candidate.player_white_id is not None and candidate.player_black_id is None:
-                join_color = "black"
-                play_url = candidate.black_url or candidate.lichess_url
-                opponent = candidate.player_white
-                if user:
-                    candidate.player_black = user
-            elif candidate.player_black_id is not None and candidate.player_white_id is None:
-                join_color = "white"
-                play_url = candidate.white_url or candidate.lichess_url
-                opponent = candidate.player_black
-                if user:
-                    candidate.player_white = user
-            else:
-                # Anonymous creator took white_url; second player gets black_url.
-                join_color = "black"
-                play_url = candidate.black_url or candidate.lichess_url
-                opponent = candidate.player_white
-                if user:
-                    candidate.player_black = user
+        if not create_only:
+            waiting_qs = base_wait_qs.filter(time_control=normalized_tc).order_by("start_time", "id")
 
-            candidate.status = "LIVE"
-            candidate.start_time = timezone.now()
-            candidate.save(update_fields=["player_white", "player_black", "status", "start_time"])
+            # 1. Reuse same user/session's open challenge for this clock.
+            if user:
+                own_wait = waiting_qs.filter(Q(player_white=user) | Q(player_black=user)).first()
+                if own_wait:
+                    own_color = "white" if own_wait.player_white_id == user.id else "black"
+                    play_url = own_wait.white_url if own_color == "white" else own_wait.black_url
+                    return JsonResponse({
+                        "success": True,
+                        "matched": False,
+                        "reused": True,
+                        "match_id": own_wait.id,
+                        "lichess_game_id": own_wait.lichess_game_id,
+                        "play_url": play_url or own_wait.lichess_url,
+                        "spectate_url": own_wait.lichess_url,
+                        "color": own_color,
+                        "time_control": normalized_tc,
+                        "category": _time_control_category(normalized_tc),
+                        "message": f"Open {normalized_tc} link ready — waiting for an opponent.",
+                    })
+            elif session_open_ids:
+                own_guest = waiting_qs.filter(id__in=session_open_ids).first()
+                if own_guest:
+                    return JsonResponse({
+                        "success": True,
+                        "matched": False,
+                        "reused": True,
+                        "match_id": own_guest.id,
+                        "lichess_game_id": own_guest.lichess_game_id,
+                        "play_url": own_guest.white_url or own_guest.lichess_url,
+                        "spectate_url": own_guest.lichess_url,
+                        "color": "white",
+                        "time_control": normalized_tc,
+                        "category": _time_control_category(normalized_tc),
+                        "message": f"Open {normalized_tc} link ready — waiting for an opponent.",
+                    })
 
-            return JsonResponse({
-                "success": True,
-                "matched": True,
-                "match_id": candidate.id,
-                "lichess_game_id": candidate.lichess_game_id,
-                "play_url": play_url,
-                "spectate_url": candidate.lichess_url,
-                "color": join_color,
-                "opponent": _display_name(opponent) or "Club player",
-                "time_control": normalized_tc,
-                "message": f"Matched into {normalized_tc} game as {join_color}!",
-            })
+            # 2. Match into an existing open challenge for this exact time format.
+            candidate = waiting_qs.first()
+            if candidate:
+                return _join_open_match(candidate, user)
 
-    # 3. No open challenge exists for this time format -> create one on Lichess.
-    creator_color = "white"
-    if user:
+    # 3. Create a fresh open challenge on Lichess.
+    if preferred_color in ("white", "black"):
+        creator_color = preferred_color
+    elif user:
         stats = get_player_color_stats(user)
-        if stats.color_balance > 0 or (stats.color_balance == 0 and stats.last_color == "white"):
-            creator_color = "black"
+        creator_color = (
+            "black"
+            if (stats.color_balance > 0 or (stats.color_balance == 0 and stats.last_color == "white"))
+            else "white"
+        )
+    else:
+        creator_color = "white"
 
     lichess_res = create_open_challenge(
         limit_seconds=limit_seconds,
@@ -513,8 +569,67 @@ def open_play(request):
         "spectate_url": match.lichess_url,
         "color": creator_color,
         "time_control": normalized_tc,
-        "message": f"Open {normalized_tc} challenge created ({creator_color}). Share or click to join!",
+        "category": _time_control_category(normalized_tc),
+        "message": f"Open {normalized_tc} challenge posted ({creator_color}). Waiting for an opponent!",
     })
+
+
+def _join_open_match(candidate, user):
+    if candidate.player_white_id is not None and candidate.player_black_id is None:
+        join_color = "black"
+        play_url = candidate.black_url or candidate.lichess_url
+        opponent = candidate.player_white
+        if user:
+            candidate.player_black = user
+    elif candidate.player_black_id is not None and candidate.player_white_id is None:
+        join_color = "white"
+        play_url = candidate.white_url or candidate.lichess_url
+        opponent = candidate.player_black
+        if user:
+            candidate.player_white = user
+    else:
+        join_color = "black"
+        play_url = candidate.black_url or candidate.lichess_url
+        opponent = candidate.player_white
+        if user:
+            candidate.player_black = user
+
+    tc = candidate.time_control or "10+0"
+    candidate.status = "LIVE"
+    candidate.start_time = timezone.now()
+    candidate.save(update_fields=["player_white", "player_black", "status", "start_time"])
+
+    return JsonResponse({
+        "success": True,
+        "matched": True,
+        "match_id": candidate.id,
+        "lichess_game_id": candidate.lichess_game_id,
+        "play_url": play_url,
+        "spectate_url": candidate.lichess_url,
+        "color": join_color,
+        "opponent": _display_name(opponent) or "Club player",
+        "opponent_rating": _player_rating(opponent) if opponent else None,
+        "time_control": tc,
+        "category": _time_control_category(tc),
+        "message": f"Matched into {tc} game as {join_color}!",
+    })
+
+
+@require_http_methods(["POST"])
+def cancel_open_play(request, match_id):
+    user = request.user if request.user.is_authenticated else None
+    session_open_ids = request.session.get("open_play_match_ids") or []
+    match = get_object_or_404(Match, id=match_id, status="WAIT")
+    is_owner = (
+        (user and (match.player_white_id == user.id or match.player_black_id == user.id))
+        or (not user and match.id in session_open_ids)
+    )
+    if not is_owner:
+        return JsonResponse({"success": False, "error": "You can only cancel your own open challenge."}, status=403)
+    match.delete()
+    if not user and match_id in session_open_ids:
+        request.session["open_play_match_ids"] = [mid for mid in session_open_ids if mid != match_id]
+    return JsonResponse({"success": True, "message": "Open challenge cancelled."})
 
 
 @require_http_methods(["GET"])
@@ -523,7 +638,8 @@ def lobby_data(request):
         if request.GET.get("sync") in ("1", "true", "yes"):
             sync_live_lichess_matches()
         user = request.user if request.user.is_authenticated else None
-        return JsonResponse(lobby_payload(user=user))
+        session_open_ids = request.session.get("open_play_match_ids") or []
+        return JsonResponse(lobby_payload(user=user, session_open_ids=session_open_ids))
     except Exception as exc:
         logger.exception("Failed to load lobby data: %s", exc)
         return JsonResponse({"success": False, "error": "Unable to load lobby data."}, status=500)
