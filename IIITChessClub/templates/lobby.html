@@ -1269,6 +1269,455 @@
         grid-column: span 2;
       }
     }
+    /* ===== Lichess-Inspired Challenge Menu Modal ===== */
+    .chub-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(14, 9, 30, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .chub-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chub-modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 1050;
+      width: min(680px, calc(100% - 24px));
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      background: var(--l-surface);
+      color: var(--l-text);
+      border: 1px solid var(--l-border-strong);
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(10, 6, 22, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -45%) scale(0.94);
+      transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .chub-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .chub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 12px;
+      border-bottom: 1px solid var(--l-border);
+      flex-shrink: 0;
+    }
+
+    .chub-head h2 {
+      margin: 0;
+      font-family: "Outfit", var(--font-display), sans-serif;
+      font-size: 1.375rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--l-text);
+    }
+
+    .chub-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 99px;
+      border: 1px solid var(--l-border);
+      background: var(--l-surface-alt);
+      color: var(--l-text);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 120ms ease, transform 90ms ease;
+    }
+
+    .chub-close:hover {
+      background: var(--l-surface-hover);
+    }
+
+    .chub-close:active {
+      transform: scale(0.92);
+    }
+
+    .chub-tabs-bar {
+      position: relative;
+      display: flex;
+      gap: 4px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--l-border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .chub-tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chub-tab {
+      position: relative;
+      background: none;
+      border: 0;
+      padding: 12px 12px 14px;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--l-text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 140ms ease;
+    }
+
+    .chub-tab:hover,
+    .chub-tab.active {
+      color: var(--l-text);
+    }
+
+    .chub-tab.active {
+      font-weight: 600;
+    }
+
+    .chub-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--l-surface-alt);
+      color: var(--l-text-muted);
+    }
+
+    .chub-tab.active .chub-badge {
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+    }
+
+    .chub-tab-glide {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--g-cta);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .chub-body {
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @keyframes tabFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chub-panel {
+      display: none;
+    }
+
+    .chub-panel.active {
+      display: block;
+      animation: tabFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chub-clock-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--l-surface-alt);
+      border: 1px solid var(--l-border);
+      margin-bottom: 16px;
+    }
+
+    .chub-clock-big {
+      font-family: "Outfit", var(--font-display), sans-serif;
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--l-text);
+      line-height: 1;
+    }
+
+    .chub-speed-pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+    }
+
+    .chub-presets {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chub-preset {
+      border: 1px solid var(--l-border);
+      background: var(--l-surface-alt);
+      color: var(--l-text);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 90ms ease;
+    }
+
+    .chub-preset:hover {
+      background: var(--l-surface-hover);
+      border-color: var(--l-border-strong);
+    }
+
+    .chub-preset:active {
+      transform: scale(0.94);
+    }
+
+    .chub-preset.active {
+      background: #1b1030;
+      color: #ffffff;
+      border-color: #1b1030;
+    }
+
+    [data-theme="dark"] .chub-preset.active {
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+      border-color: var(--g-cta);
+    }
+
+    .chub-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .chub-slider-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--l-border);
+      background: var(--l-surface);
+    }
+
+    .chub-slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      color: var(--l-text-muted);
+      margin-bottom: 8px;
+    }
+
+    .chub-slider-label strong {
+      font-family: var(--font-mono);
+      color: var(--l-text);
+    }
+
+    .chub-range {
+      width: 100%;
+      accent-color: var(--g-cta);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .chub-color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .chub-color-wrap {
+      position: relative;
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 99px;
+      background: var(--l-surface-alt);
+      border: 1px solid var(--l-border);
+    }
+
+    .chub-color-glide {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      height: calc(100% - 6px);
+      border-radius: 99px;
+      background: #1b1030;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    [data-theme="dark"] .chub-color-glide {
+      background: var(--g-cta);
+    }
+
+    .chub-color-btn {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--l-text-muted);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 140ms ease;
+    }
+
+    .chub-color-btn.active {
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .chub-color-btn.active {
+      color: #190800;
+    }
+
+    .chub-submit {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 99px;
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 120ms ease, transform 90ms ease;
+    }
+
+    .chub-submit:hover {
+      background: var(--g-cta-hover);
+    }
+
+    .chub-submit:active {
+      transform: scale(0.98);
+    }
+
+    .chub-submit::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    .chub-submit.is-loading::before {
+      width: 100%;
+      transition: width 700ms linear;
+    }
+
+    .chub-waiting-card {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--g-cta);
+      background: var(--l-surface-alt);
+      animation: tabFadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chub-waiting-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .chub-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--g-cta);
+      animation: softPulse 1.5s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .chub-waiting-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .chub-seek-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--l-border);
+      background: var(--l-surface-alt);
+      margin-bottom: 8px;
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+
+    .chub-seek-row:hover {
+      border-color: var(--l-border-strong);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 600px) {
+      .chub-presets {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .chub-sliders {
+        grid-template-columns: 1fr;
+      }
+
+      .chub-modal {
+        border-radius: 16px;
+        max-height: calc(100vh - 20px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .chub-modal, .chub-panel.active, .chub-waiting-card, .chub-pulse-dot, .chub-tab-glide, .chub-color-glide, .gc-opt-glide {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 
@@ -1322,7 +1771,7 @@
       <div class="gc-live-strip" id="gc-extra"></div>
       <div class="gc-actions">
         <button type="button" class="gc-quick-again" id="gc-again" style="display:none;">Play 3+2 again</button>
-        <button type="button" class="gc-cta" id="gc-go">Open on Lichess</button>
+        <button type="button" class="gc-cta" id="gc-go">Create a game</button>
       </div>
     </section>
   </div>
@@ -1386,7 +1835,7 @@
             <div class="pair-launch">
               <div class="l-meta">Selected clock: <strong id="flat-tc-label" style="color:var(--l-text);">10+0</strong></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" id="flat-open-play-btn" class="l-btn l-btn-primary l-btn-sm">Create / Join Lichess link</button>
+                <button type="button" id="flat-open-play-btn" class="l-btn l-btn-primary l-btn-sm">Create a game</button>
                 <a id="flat-friend-link" href="https://lichess.org/?time=10&amp;increment=0#friend" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Private invite</a>
                 <a id="flat-computer-link" href="https://lichess.org/?time=10&amp;increment=0#ai" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Play computer</a>
               </div>
@@ -1498,6 +1947,123 @@
     <button type="button" class="l-btn l-btn-sm" id="popover-close-btn" style="width:100%;">Cancel</button>
   </div>
 
+  <!-- Lichess-Inspired Challenge Menu Modal -->
+  <div id="chub-backdrop" class="chub-backdrop"></div>
+  <section id="chub-modal" class="chub-modal" role="dialog" aria-modal="true" aria-labelledby="chub-title">
+    <div class="chub-head">
+      <h2 id="chub-title">Challenge menu</h2>
+      <button type="button" id="chub-close" class="chub-close" aria-label="Close challenge menu">&times;</button>
+    </div>
+
+    <div class="chub-tabs-bar" role="tablist" aria-label="Challenge menu tabs">
+      <button type="button" class="chub-tab active" role="tab" data-chub-tab="create">Create a game</button>
+      <button type="button" class="chub-tab" role="tab" data-chub-tab="open">
+        Open challenges <span class="chub-badge" id="chub-open-badge">0</span>
+      </button>
+      <button type="button" class="chub-tab" role="tab" data-chub-tab="members">
+        Members <span class="chub-badge" id="chub-inc-badge">0</span>
+      </button>
+      <button type="button" class="chub-tab" role="tab" data-chub-tab="live">
+        Live <span class="chub-badge" id="chub-live-badge">0</span>
+      </button>
+      <div class="chub-tab-glide" id="chub-tab-glide"></div>
+    </div>
+
+    <div class="chub-body">
+      <!-- TAB 1: Create any time format -->
+      <div class="chub-panel active" id="chub-panel-create" role="tabpanel">
+        <div class="chub-clock-display">
+          <div>
+            <div class="chub-clock-big" id="chub-clock-readout">3 + 2</div>
+            <div class="l-meta" id="chub-clock-sub">3 min per side · 2 sec increment</div>
+          </div>
+          <span class="chub-speed-pill" id="chub-speed-pill">Blitz</span>
+        </div>
+
+        <div class="chub-presets" id="chub-presets">
+          <button type="button" class="chub-preset" data-min="1" data-inc="0">1+0</button>
+          <button type="button" class="chub-preset" data-min="2" data-inc="1">2+1</button>
+          <button type="button" class="chub-preset" data-min="3" data-inc="0">3+0</button>
+          <button type="button" class="chub-preset active" data-min="3" data-inc="2">3+2</button>
+          <button type="button" class="chub-preset" data-min="5" data-inc="0">5+0</button>
+          <button type="button" class="chub-preset" data-min="5" data-inc="3">5+3</button>
+          <button type="button" class="chub-preset" data-min="10" data-inc="0">10+0</button>
+          <button type="button" class="chub-preset" data-min="10" data-inc="5">10+5</button>
+          <button type="button" class="chub-preset" data-min="15" data-inc="10">15+10</button>
+          <button type="button" class="chub-preset" data-min="30" data-inc="0">30+0</button>
+        </div>
+
+        <div class="chub-sliders">
+          <div class="chub-slider-box">
+            <div class="chub-slider-label">
+              <span>Minutes per side</span>
+              <strong id="chub-min-val">3</strong>
+            </div>
+            <input type="range" id="chub-min-range" class="chub-range" min="1" max="180" value="3">
+          </div>
+          <div class="chub-slider-box">
+            <div class="chub-slider-label">
+              <span>Increment (seconds)</span>
+              <strong id="chub-inc-val">2</strong>
+            </div>
+            <input type="range" id="chub-inc-range" class="chub-range" min="0" max="180" value="2">
+          </div>
+        </div>
+
+        <div class="chub-color-row">
+          <span style="font-size:0.875rem;font-weight:500;color:var(--l-text-muted);">Your color</span>
+          <div class="chub-color-wrap" id="chub-color-wrap">
+            <div class="chub-color-glide" id="chub-color-glide"></div>
+            <button type="button" class="chub-color-btn active" data-color="auto">Balanced</button>
+            <button type="button" class="chub-color-btn" data-color="white">White</button>
+            <button type="button" class="chub-color-btn" data-color="black">Black</button>
+          </div>
+        </div>
+
+        <button type="button" id="chub-create-btn" class="chub-submit">Create open challenge</button>
+
+        <div id="chub-waiting-card" class="chub-waiting-card" style="display:none;">
+          <div class="chub-waiting-head">
+            <span class="chub-pulse-dot" id="chub-wait-dot"></span>
+            <div>
+              <strong id="chub-wait-title">Waiting for an opponent...</strong>
+              <div class="l-meta" id="chub-wait-sub">Share the link or open it on Lichess whenever ready.</div>
+            </div>
+          </div>
+          <div class="chub-waiting-actions">
+            <a id="chub-wait-join" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Join on Lichess</a>
+            <button type="button" id="chub-wait-copy" class="l-btn l-btn-sm">Copy link</button>
+            <a id="chub-wait-spec" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
+            <button type="button" id="chub-wait-cancel" class="hold-btn"><span class="hold-btn-fill"></span><span class="hold-btn-label">Hold to cancel</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Live Open Challenges -->
+      <div class="chub-panel" id="chub-panel-open" role="tabpanel">
+        <div id="chub-open-list"></div>
+      </div>
+
+      <!-- TAB 3: Challenge a Club Member & Incoming/Sent -->
+      <div class="chub-panel" id="chub-panel-members" role="tabpanel">
+        <div id="chub-challenges-box"></div>
+        <div class="drawer-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Challenge a club member</span>
+          <input type="search" id="chub-member-search" class="search-expand" placeholder="Filter players" autocomplete="off">
+        </div>
+        <table class="lb-table">
+          <thead><tr><th style="width:28px;">#</th><th>Player</th><th class="col-rating">Rating</th><th class="col-action">Action</th></tr></thead>
+          <tbody id="chub-member-body"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 4: Live & Active Games -->
+      <div class="chub-panel" id="chub-panel-live" role="tabpanel">
+        <div id="chub-live-box"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Global toast -->
   <div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite">
     <span id="lobby-toast-text"></span>
@@ -1558,9 +2124,9 @@
         {
           name: 'Quick play',
           tag: 'Quick play',
-          info: 'A knight’s leap to a live Lichess game.',
+          info: 'Pick any time format or join an open challenge.',
           opts: TC_OPTIONS,
-          cta: 'Open on Lichess',
+          cta: 'Create a game',
         },
         {
           name: 'Tournaments',
@@ -1841,17 +2407,18 @@
           return;
         }
         if (state.sel === 0) {
-          launchQuickPlay(TC_OPTIONS[state.pick] || '10+0');
+          const pickedTc = TC_OPTIONS[state.pick] || state.lastClock || '3+2';
+          openChallengeHub('create', pickedTc);
         } else if (state.sel === 1) {
           window.location.href = state.pick === 1 ? URLS.leaderboard : URLS.tournaments;
         } else if (state.sel === 2) {
           const url = state.pick === 0 && state.live[0]?.spectate_url ? state.live[0].spectate_url : 'https://lichess.org/tv';
           window.open(url, '_blank', 'noopener,noreferrer');
         } else if (state.sel === 3) {
-          openDrawer('challenges');
+          openChallengeHub(state.pick === 1 ? 'open' : 'members');
         } else if (state.sel === 4) {
           if (!IS_AUTH) window.location.href = URLS.login;
-          else if (state.pick === 0 && state.myActive.length) openDrawer('active');
+          else if (state.pick === 0 && state.myActive.length) openChallengeHub('live');
           else window.location.href = URLS.myProfile;
         } else if (state.sel === 5) {
           openDrawer('pawn');
@@ -1862,11 +2429,12 @@
       document.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         if (e.key === 'Escape') {
+          closeChallengeHub();
           closeDrawer();
           closePopover();
           return;
         }
-        if (state.viewMode === 'flat' || drawer?.classList.contains('open')) return;
+        if (state.viewMode === 'flat' || drawer?.classList.contains('open') || chubModal?.classList.contains('open')) return;
         if (e.key >= '1' && e.key <= '6') {
           selectMode(Number(e.key) - 1);
         } else if (e.key === 'ArrowLeft') {
@@ -2091,7 +2659,7 @@
 
       document.getElementById('flat-open-play-btn')?.addEventListener('click', () => {
         const tc = document.getElementById('flat-tc-label')?.textContent || '10+0';
-        triggerFlatOpenPlay(tc);
+        openChallengeHub('create', tc);
       });
 
       document.querySelectorAll('#flat-tc-grid .pair-tile').forEach(card => {
@@ -2279,6 +2847,334 @@
           }
         } catch {}
       }
+
+      /* ===== Lichess-Inspired Challenge Menu Hub Controller ===== */
+      const chubModal = document.getElementById('chub-modal');
+      const chubBackdrop = document.getElementById('chub-backdrop');
+      const chubTabs = Array.from(document.querySelectorAll('.chub-tab'));
+      const chubTabGlide = document.getElementById('chub-tab-glide');
+      const chubMinRange = document.getElementById('chub-min-range');
+      const chubIncRange = document.getElementById('chub-inc-range');
+      const chubColorBtns = Array.from(document.querySelectorAll('.chub-color-btn'));
+      const chubColorGlide = document.getElementById('chub-color-glide');
+      let chubColor = 'auto';
+      let chubActiveSeek = null;
+
+      function speedFor(mins, inc) {
+        const est = mins * 60 + 40 * inc;
+        if (est < 180) return 'Bullet';
+        if (est < 480) return 'Blitz';
+        if (est < 1500) return 'Rapid';
+        return 'Classical';
+      }
+
+      function positionChubTabGlide() {
+        const act = document.querySelector('.chub-tab.active');
+        if (!act || !chubTabGlide) return;
+        chubTabGlide.style.width = `${act.offsetWidth}px`;
+        chubTabGlide.style.transform = `translateX(${act.offsetLeft}px)`;
+      }
+
+      function positionChubColorGlide() {
+        const act = document.querySelector('.chub-color-btn.active');
+        if (!act || !chubColorGlide) return;
+        chubColorGlide.style.width = `${act.offsetWidth}px`;
+        chubColorGlide.style.transform = `translateX(${act.offsetLeft}px)`;
+      }
+
+      function syncChubClockUI() {
+        const m = Number(chubMinRange?.value || 3);
+        const inc = Number(chubIncRange?.value || 2);
+        const tc = `${m}+${inc}`;
+        document.getElementById('chub-min-val').textContent = String(m);
+        document.getElementById('chub-inc-val').textContent = String(inc);
+        document.getElementById('chub-clock-readout').textContent = `${m} + ${inc}`;
+        document.getElementById('chub-clock-sub').textContent = `${m} min per side · ${inc} sec increment`;
+        document.getElementById('chub-speed-pill').textContent = speedFor(m, inc);
+        document.querySelectorAll('.chub-preset').forEach(p => {
+          p.classList.toggle('active', Number(p.dataset.min) === m && Number(p.dataset.inc) === inc);
+        });
+        return tc;
+      }
+
+      function switchChubTab(tab) {
+        chubTabs.forEach(t => t.classList.toggle('active', t.dataset.chubTab === tab));
+        document.querySelectorAll('.chub-panel').forEach(p => p.classList.toggle('active', p.id === `chub-panel-${tab}`));
+        renderChubDynamicLists();
+        requestAnimationFrame(positionChubTabGlide);
+      }
+
+      function openChallengeHub(tab = 'create', presetTc = null) {
+        if (presetTc && String(presetTc).includes('+')) {
+          const [pm, pi] = String(presetTc).split('+');
+          if (chubMinRange) chubMinRange.value = String(Math.max(1, Math.min(180, Number(pm) || 3)));
+          if (chubIncRange) chubIncRange.value = String(Math.max(0, Math.min(180, Number(pi) || 0)));
+          syncChubClockUI();
+        }
+        renderChubDynamicLists();
+        chubBackdrop?.classList.add('open');
+        chubModal?.classList.add('open');
+        switchChubTab(tab);
+        requestAnimationFrame(() => {
+          positionChubTabGlide();
+          positionChubColorGlide();
+        });
+      }
+
+      function closeChallengeHub() {
+        chubBackdrop?.classList.remove('open');
+        chubModal?.classList.remove('open');
+      }
+
+      document.getElementById('chub-close')?.addEventListener('click', closeChallengeHub);
+      chubBackdrop?.addEventListener('click', closeChallengeHub);
+      chubTabs.forEach(t => t.addEventListener('click', () => {
+        triggerSquash(t);
+        switchChubTab(t.dataset.chubTab);
+      }));
+
+      document.querySelectorAll('.chub-preset').forEach(p => {
+        p.addEventListener('click', () => {
+          triggerSquash(p);
+          if (chubMinRange) chubMinRange.value = p.dataset.min;
+          if (chubIncRange) chubIncRange.value = p.dataset.inc;
+          syncChubClockUI();
+        });
+      });
+      chubMinRange?.addEventListener('input', syncChubClockUI);
+      chubIncRange?.addEventListener('input', syncChubClockUI);
+
+      chubColorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          chubColor = btn.dataset.color;
+          chubColorBtns.forEach(b => b.classList.toggle('active', b === btn));
+          positionChubColorGlide();
+        });
+      });
+
+      function showChubWaitingCard(data) {
+        chubActiveSeek = data;
+        const card = document.getElementById('chub-waiting-card');
+        if (!card) return;
+        card.style.display = 'block';
+        document.getElementById('chub-wait-title').textContent = data.matched
+          ? `Matched with ${data.opponent || 'opponent'}!`
+          : `Waiting for an opponent (${data.time_control})...`;
+        document.getElementById('chub-wait-sub').textContent = data.matched
+          ? `Assigned color: ${data.color}. Open the game on Lichess to play.`
+          : `Your color: ${data.color}. Click Join or copy the link to share.`;
+        const joinBtn = document.getElementById('chub-wait-join');
+        joinBtn.href = data.play_url || 'https://lichess.org/';
+        joinBtn.textContent = `Join on Lichess (${data.color})`;
+        document.getElementById('chub-wait-spec').href = data.spectate_url || data.play_url || 'https://lichess.org/';
+        const dot = document.getElementById('chub-wait-dot');
+        if (dot) dot.style.display = data.matched ? 'none' : 'block';
+      }
+
+      document.getElementById('chub-wait-copy')?.addEventListener('click', async () => {
+        if (!chubActiveSeek?.spectate_url) return;
+        try {
+          await navigator.clipboard.writeText(chubActiveSeek.spectate_url);
+          const b = document.getElementById('chub-wait-copy');
+          b.textContent = 'Copied!';
+          setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
+        } catch {
+          showToast(chubActiveSeek.spectate_url);
+        }
+      });
+
+      const waitCancelBtn = document.getElementById('chub-wait-cancel');
+      if (waitCancelBtn) {
+        bindHold(waitCancelBtn, async () => {
+          if (!chubActiveSeek?.match_id) return;
+          const res = await fetch(`/match/api/open-play/${encodeURIComponent(chubActiveSeek.match_id)}/cancel/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf() },
+          });
+          const d = await res.json();
+          if (d.success) {
+            chubActiveSeek = null;
+            document.getElementById('chub-waiting-card').style.display = 'none';
+            if (glassCtrl) glassCtrl.setSearching(false);
+            showToast('Open challenge cancelled.');
+            await refreshLobby();
+            renderChubDynamicLists();
+          } else {
+            showToast(d.error || 'Could not cancel open challenge.', true);
+          }
+          waitCancelBtn.disabled = false;
+        });
+      }
+
+      document.getElementById('chub-create-btn')?.addEventListener('click', async () => {
+        const tc = syncChubClockUI();
+        const btn = document.getElementById('chub-create-btn');
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+        btn.textContent = `Creating ${tc} challenge...`;
+        if (glassCtrl) glassCtrl.setSearching(true);
+
+        try {
+          const res = await fetch('/match/api/open-play/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ time_control: tc, color: chubColor, create_only: true }),
+          });
+          const data = await res.json();
+          if (data.success && data.play_url) {
+            state.lastClock = tc;
+            localStorage.setItem('chess-club-last-clock', tc);
+            state.openLink = data;
+            showChubWaitingCard(data);
+            renderGlassCard();
+            await refreshLobby();
+            renderChubDynamicLists();
+          } else {
+            if (glassCtrl) glassCtrl.setSearching(false);
+            showToast(data.error || 'Could not create open challenge.', true);
+          }
+        } catch {
+          if (glassCtrl) glassCtrl.setSearching(false);
+          showToast('Network error creating challenge.', true);
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('is-loading');
+          btn.textContent = 'Create open challenge';
+        }
+      });
+
+      function renderChubDynamicLists() {
+        document.getElementById('chub-open-badge').textContent = String(state.waiting.length);
+        document.getElementById('chub-inc-badge').textContent = String(state.incoming.length);
+        document.getElementById('chub-live-badge').textContent = String(state.live.length);
+
+        const openBox = document.getElementById('chub-open-list');
+        if (openBox) {
+          openBox.innerHTML = state.waiting.length
+            ? state.waiting.map(w => `
+              <div class="chub-seek-row">
+                <div>
+                  <div class="item-title">${esc(w.creator_name)} <span class="chip">${esc(w.time_control)}</span> <span class="chip">${esc(w.category || 'Rapid')}</span></div>
+                  <div class="item-sub">${w.creator_rating ? `Rating ${esc(w.creator_rating)} · ` : ''}${w.is_mine ? `Your seek (${esc(w.my_color || 'white')})` : `Open seat: ${esc(w.open_color)}`}</div>
+                </div>
+                <div class="item-actions">
+                  ${w.is_mine
+                    ? `<a href="${esc(w.my_play_url || w.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Open</a>
+                       <button type="button" class="hold-btn chub-cancel-seek" data-id="${esc(w.id)}"><span class="hold-btn-fill"></span><span class="hold-btn-label">Hold cancel</span></button>`
+                    : `<button type="button" class="l-btn l-btn-primary l-btn-sm chub-join-seek" data-id="${esc(w.id)}">Join (${esc(w.open_color)})</button>`}
+                </div>
+              </div>`).join('')
+            : '<div class="empty-copy">No open challenges right now. Switch to Create a game to post one!</div>';
+
+          openBox.querySelectorAll('.chub-join-seek').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              btn.textContent = 'Joining...';
+              try {
+                const res = await fetch('/match/api/open-play/', {
+                  method: 'POST',
+                  headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ match_id: Number(btn.dataset.id) }),
+                });
+                const d = await res.json();
+                if (d.success && d.play_url) {
+                  closeChallengeHub();
+                  showMatchBanner({
+                    opponent: d.opponent,
+                    color: d.color,
+                    time_control: d.time_control,
+                    redirect_url: d.play_url,
+                    spectate_url: d.spectate_url,
+                  });
+                  window.open(d.play_url, '_blank', 'noopener,noreferrer');
+                  await refreshLobby();
+                } else {
+                  btn.disabled = false;
+                  btn.textContent = 'Join';
+                  showToast(d.error || 'Could not join challenge.', true);
+                }
+              } catch {
+                btn.disabled = false;
+                showToast('Network error joining challenge.', true);
+              }
+            });
+          });
+
+          openBox.querySelectorAll('.chub-cancel-seek').forEach(btn => {
+            bindHold(btn, async () => {
+              const res = await fetch(`/match/api/open-play/${encodeURIComponent(btn.dataset.id)}/cancel/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrf() },
+              });
+              const d = await res.json();
+              if (d.success) {
+                showToast('Open challenge cancelled.');
+                await refreshLobby();
+                renderChubDynamicLists();
+              } else {
+                showToast(d.error || 'Could not cancel.', true);
+              }
+            });
+          });
+        }
+
+        const chBox = document.getElementById('chub-challenges-box');
+        if (chBox) {
+          chBox.innerHTML = renderChallengesHtml();
+          wireChallengeActions(chBox);
+        }
+
+        const memBody = document.getElementById('chub-member-body');
+        if (memBody) memBody.innerHTML = renderStandingsRowsHtml();
+
+        const liveBox = document.getElementById('chub-live-box');
+        if (liveBox) {
+          const activeHtml = IS_AUTH && state.myActive.length
+            ? `<div class="drawer-section-title">Your active games</div>${state.myActive.map(m => `
+                <div class="chub-seek-row">
+                  <div><div class="item-title">vs ${esc(m.opponent_name)} <span class="chip">${esc(m.color)}</span></div><div class="item-sub">${esc(m.time_control)}</div></div>
+                  <div class="item-actions">
+                    <a href="${esc(m.play_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Play</a>
+                    ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}
+                  </div>
+                </div>`).join('')}`
+            : '';
+          const liveHtml = state.live.length
+            ? `<div class="drawer-section-title">All live matches</div>${state.live.map(m => `
+                <div class="chub-seek-row">
+                  <div><div class="item-title">${esc(m.white_name)} vs ${esc(m.black_name)}</div><div class="item-sub">${esc(m.time_control)}</div></div>
+                  ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}
+                </div>`).join('')}`
+            : '<div class="empty-copy">No live club matches right now.</div>';
+          liveBox.innerHTML = activeHtml + liveHtml;
+        }
+      }
+
+      document.getElementById('chub-member-search')?.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#chub-member-body tr[data-search]').forEach(r => {
+          r.classList.toggle('hidden-row', Boolean(q) && !r.dataset.search.includes(q));
+        });
+      });
+
+      /* Poll when a waiting open challenge is active so creator sees opponent join live */
+      setInterval(async () => {
+        if (!chubActiveSeek || chubActiveSeek.matched) return;
+        await refreshLobby();
+        const stillWaiting = state.waiting.some(w => w.id === chubActiveSeek.match_id);
+        if (!stillWaiting) {
+          const liveHit = state.live.find(g => g.id === chubActiveSeek.match_id);
+          if (liveHit) {
+            const opp = chubActiveSeek.color === 'white' ? liveHit.black_name : liveHit.white_name;
+            showChubWaitingCard({ ...chubActiveSeek, matched: true, opponent: opp });
+            if (glassCtrl) {
+              glassCtrl.setSearching(false);
+              glassCtrl.showOpponentScene();
+            }
+            showToast(`Opponent joined: ${opp}!`);
+          }
+        }
+      }, 4000);
 
       /* ===== Init 3D Scene ===== */
       const tooltip = document.getElementById('pawn-tooltip');
