@@ -53,6 +53,11 @@ class Match(models.Model):
     black_time_ms = models.PositiveIntegerField(default=600000)
     increment_ms = models.PositiveIntegerField(default=0)
     last_move_at = models.DateTimeField(null=True, blank=True)
+    lichess_game_id = models.CharField(max_length=16, blank=True, default='', db_index=True)
+    lichess_url = models.URLField(max_length=255, blank=True, default='')
+    white_url = models.URLField(max_length=255, blank=True, default='')
+    black_url = models.URLField(max_length=255, blank=True, default='')
+    time_control = models.CharField(max_length=16, blank=True, default='10+0')
 
     class Meta:
         indexes = [
@@ -241,6 +246,8 @@ class ChallengeRequest(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='PENDING')
     is_rated = models.BooleanField(default=True)
     base_minutes = models.PositiveIntegerField(default=10)
+    increment_seconds = models.PositiveIntegerField(default=0)
+    time_control = models.CharField(max_length=16, blank=True, default='10+0')
     created_at = models.DateTimeField(auto_now_add=True)
     match = models.ForeignKey(
         'Match',

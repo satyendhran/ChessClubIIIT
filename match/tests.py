@@ -20,6 +20,7 @@ from IIITChessClub.lichess import (
     parse_time_control,
 )
 
+from .color_balancer import assign_colors_with_reason, get_player_color_stats
 from .models import Match, MatchMove
 from .timeouts import enforce_expired_clocks
 
@@ -121,6 +122,107 @@ class SharedLichessClientTests(TestCase):
         bad = fetch_game_status("../bad")
         self.assertFalse(bad["ok"])
         self.assertEqual(bad["error"], "invalid_game_id")
+
+
+class ColorBalancerTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user(username="alice_cb")
+        self.bob = User.objects.create_user(username="bob_cb")
+        self.charlie = User.objects.create_user(username="charlie_cb")
+
+    def _create_match(self, white, black, result="*", minutes_ago=10):
+        return Match.objects.create(
+            player_white=white,
+            player_black=black,
+            status="END" if result != "*" else "LIVE",
+            result=result,
+            start_time=timezone.now() - timedelta(minutes=minutes_ago),
+        )
+
+    def test_both_new_players_uses_random_edge_case(self):
+        import random
+
+        res = assign_colors_with_reason(self.alice, self.bob, rng=random.Random(1))
+        self.assertEqual(res["reason"], "new_players_random")
+        self.assertEqual({res["white"].id, res["black"].id}, {self.alice.id, self.bob.id})
+
+    def test_newcomer_vs_veteran_honors_veteran_balance(self):
+        # Bob has played 2 games as White, 0 as Black -> Bob should get Black
+        self._create_match(self.bob, self.charlie, result="1-0", minutes_ago=20)
+        self._create_match(self.bob, self.charlie, result="0-1", minutes_ago=10)
+
+        res = assign_colors_with_reason(self.alice, self.bob)
+        self.assertEqual(res["reason"], "veteran_color_balance")
+        self.assertEqual(res["white"], self.alice)
+        self.assertEqual(res["black"], self.bob)
+
+    def test_early_games_alternate_and_ignore_win_rate(self):
+        # Alice played 1 White (won), 1 Black (lost). Last game was Black.
+        # Bob played 1 Black (won), 1 White (lost). Last game was White.
+        self._create_match(self.alice, self.charlie, result="1-0", minutes_ago=30)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=10)
+
+        self._create_match(self.charlie, self.bob, result="0-1", minutes_ago=30)
+        self._create_match(self.bob, self.charlie, result="0-1", minutes_ago=10)
+
+        res = assign_colors_with_reason(self.alice, self.bob)
+        self.assertEqual(res["reason"], "alternation")
+        self.assertEqual(res["white"], self.alice)
+        self.assertEqual(res["black"], self.bob)
+
+    def test_early_games_tied_skips_win_rate_skew(self):
+        # Both have < 3 games, same balance (0), same last color (white)
+        self._create_match(self.charlie, self.alice, result="0-1", minutes_ago=30)
+        self._create_match(self.alice, self.charlie, result="1-0", minutes_ago=10)
+
+        self._create_match(self.charlie, self.bob, result="1-0", minutes_ago=30)
+        self._create_match(self.bob, self.charlie, result="0-1", minutes_ago=10)
+
+        import random
+
+        res = assign_colors_with_reason(self.alice, self.bob, rng=random.Random(2))
+        self.assertEqual(res["reason"], "early_games_random")
+
+    def test_color_count_balance_takes_priority(self):
+        # Alice played 3 Black, 1 White (balance -2)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=40)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=30)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=20)
+        self._create_match(self.alice, self.charlie, result="1-0", minutes_ago=10)
+
+        # Bob played 2 White, 2 Black (balance 0)
+        self._create_match(self.bob, self.charlie, result="1-0", minutes_ago=40)
+        self._create_match(self.bob, self.charlie, result="1-0", minutes_ago=30)
+        self._create_match(self.charlie, self.bob, result="1-0", minutes_ago=20)
+        self._create_match(self.charlie, self.bob, result="1-0", minutes_ago=10)
+
+        res = assign_colors_with_reason(self.alice, self.bob)
+        self.assertEqual(res["reason"], "color_count_balance")
+        self.assertEqual(res["white"], self.alice)
+        self.assertEqual(res["black"], self.bob)
+
+    def test_experienced_players_use_win_rate_balance_on_tie(self):
+        # Alice: 2W (2 wins -> 100%), 2B (0 wins -> 0%), last=black -> win_rate_bias = +1.0
+        self._create_match(self.alice, self.charlie, result="1-0", minutes_ago=40)
+        self._create_match(self.alice, self.charlie, result="1-0", minutes_ago=30)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=20)
+        self._create_match(self.charlie, self.alice, result="1-0", minutes_ago=10)
+
+        # Bob: 2W (0 wins -> 0%), 2B (2 wins -> 100%), last=black -> win_rate_bias = -1.0
+        self._create_match(self.bob, self.charlie, result="0-1", minutes_ago=40)
+        self._create_match(self.bob, self.charlie, result="0-1", minutes_ago=30)
+        self._create_match(self.charlie, self.bob, result="0-1", minutes_ago=20)
+        self._create_match(self.charlie, self.bob, result="0-1", minutes_ago=10)
+
+        stats_a = get_player_color_stats(self.alice)
+        stats_b = get_player_color_stats(self.bob)
+        self.assertEqual(stats_a.white_wins, 2)
+        self.assertEqual(stats_b.black_wins, 2)
+
+        res = assign_colors_with_reason(self.alice, self.bob)
+        self.assertEqual(res["reason"], "win_rate_balance")
+        self.assertEqual(res["white"], self.bob)
+        self.assertEqual(res["black"], self.alice)
 
 
 User = get_user_model()
