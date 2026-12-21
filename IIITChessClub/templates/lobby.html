@@ -1386,10 +1386,28 @@
             <div class="pair-launch">
               <div class="l-meta">Selected clock: <strong id="flat-tc-label" style="color:var(--l-text);">10+0</strong></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <a id="flat-friend-link" href="https://lichess.org/?time=10&amp;increment=0#friend" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Create invite link</a>
+                <button type="button" id="flat-open-play-btn" class="l-btn l-btn-primary l-btn-sm">Create / Join Lichess link</button>
+                <a id="flat-friend-link" href="https://lichess.org/?time=10&amp;increment=0#friend" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Private invite</a>
                 <a id="flat-computer-link" href="https://lichess.org/?time=10&amp;increment=0#ai" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Play computer</a>
               </div>
             </div>
+            <div id="flat-open-result" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--l-accent);background:var(--l-accent-soft);border-radius:var(--l-radius);align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong id="flat-open-msg" style="color:var(--l-accent-soft-ink);font-size:0.875rem;"></strong>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a id="flat-open-join-link" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Join on Lichess</a>
+                <a id="flat-open-spec-link" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="l-card">
+            <div class="l-card-head">
+              <h2>Open challenges</h2>
+              <span class="l-meta" id="flat-wait-count">{{ waiting_matches|length }} waiting</span>
+            </div>
+            <div class="row-list" id="flat-wait-list"></div>
           </section>
 
           <section class="l-card">
@@ -1487,6 +1505,7 @@
   </div>
 
   <!-- Embedded initial state JSON -->
+  {{ waiting_matches|json_script:"init-waiting-matches" }}
   {{ live_matches|json_script:"init-live-matches" }}
   {{ recent_matches|json_script:"init-recent-matches" }}
   {{ leaderboard|json_script:"init-leaderboard" }}
@@ -1518,6 +1537,7 @@
       };
 
       const state = {
+        waiting: parseJSON('init-waiting-matches') || [],
         live: parseJSON('init-live-matches') || [],
         recent: parseJSON('init-recent-matches') || [],
         leaderboard: parseJSON('init-leaderboard') || [],
@@ -1528,6 +1548,7 @@
         sel: 0,
         pick: 1,
         searching: false,
+        openLink: null,
         lastClock: localStorage.getItem('chess-club-last-clock') || '3+2',
         viewMode: localStorage.getItem('chess-club-lobby-mode') || 'glass',
       };
@@ -1713,7 +1734,9 @@
 
         const extraEl = document.getElementById('gc-extra');
         extraEl.innerHTML = '';
-        if (state.sel === 2) {
+        if (state.sel === 0 && state.openLink) {
+          extraEl.innerHTML = `<a class="gc-live-pill" style="background:var(--g-chip-active-bg);color:var(--g-chip-active-text);font-weight:600;" href="${esc(state.openLink.play_url)}" target="_blank" rel="noopener noreferrer">Join ${esc(state.openLink.time_control)} as ${esc(state.openLink.color)} &rarr;</a><a class="gc-live-pill" href="${esc(state.openLink.spectate_url)}" target="_blank" rel="noopener noreferrer">Spectate link</a>`;
+        } else if (state.sel === 2) {
           // Watch live pills beside Bishop mini-boards
           const live = state.live.slice(0, 3);
           if (live.length) {
@@ -1764,25 +1787,51 @@
         launchQuickPlay(state.lastClock);
       });
 
-      function launchQuickPlay(tc) {
+      async function launchQuickPlay(tc) {
         cancelQuickPlay();
         state.lastClock = tc;
         localStorage.setItem('chess-club-last-clock', tc);
         state.searching = true;
         if (glassCtrl) glassCtrl.setSearching(true);
-        document.getElementById('gc-info').textContent = `Opening Lichess ${tc} invite...`;
+        document.getElementById('gc-info').textContent = `Creating / matching ${tc} on Lichess...`;
         const goBtn = document.getElementById('gc-go');
-        goBtn.textContent = 'Cancel';
+        goBtn.textContent = 'Creating link...';
         goBtn.classList.remove('is-progress');
         void goBtn.offsetWidth;
         goBtn.classList.add('is-progress');
-        quickPlayTimer = setTimeout(() => {
-          quickPlayTimer = null;
-          window.open(lichessFriendUrl(tc), '_blank', 'noopener,noreferrer');
-          state.searching = false;
-          if (glassCtrl) glassCtrl.setSearching(false);
+
+        try {
+          const res = await fetch('/match/api/open-play/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ time_control: tc }),
+          });
+          const data = await res.json();
+          cancelQuickPlay();
+          if (data.success && data.play_url) {
+            state.openLink = data;
+            if (data.matched) {
+              showMatchBanner({
+                opponent: data.opponent,
+                color: data.color,
+                time_control: data.time_control,
+                redirect_url: data.play_url,
+                spectate_url: data.spectate_url,
+              });
+            }
+            renderGlassCard();
+            document.getElementById('gc-info').textContent = data.message || `Lichess ${tc} link ready (${data.color}). Click below to join.`;
+            showToast(data.message || `Lichess ${tc} link ready.`);
+            await refreshLobby();
+          } else {
+            renderGlassCard();
+            showToast(data.error || 'Could not create Lichess open challenge.', true);
+          }
+        } catch {
+          cancelQuickPlay();
           renderGlassCard();
-        }, 650);
+          showToast('Network error creating Lichess link.', true);
+        }
       }
 
       document.getElementById('gc-go')?.addEventListener('click', () => {
@@ -1973,6 +2022,17 @@
           }));
         }
 
+        const waitList = document.getElementById('flat-wait-list');
+        if (waitList) {
+          document.getElementById('flat-wait-count').textContent = `${state.waiting.length} waiting`;
+          waitList.innerHTML = state.waiting.length
+            ? state.waiting.map(w => `<div class="item-row"><div><div class="item-title">${esc(w.creator_name)} · ${esc(w.time_control)}</div><div class="item-sub">Open seat: ${esc(w.open_color)}</div></div><button type="button" class="l-btn l-btn-primary l-btn-sm flat-join-open-btn" data-tc="${esc(w.time_control)}">Join as ${esc(w.open_color)}</button></div>`).join('')
+            : '<div class="empty-copy">No open challenges waiting. Pick a clock above to create one.</div>';
+          waitList.querySelectorAll('.flat-join-open-btn').forEach(btn => {
+            btn.addEventListener('click', () => triggerFlatOpenPlay(btn.dataset.tc));
+          });
+        }
+
         const liveList = document.getElementById('flat-live-list');
         if (liveList) {
           document.getElementById('flat-live-count').textContent = `${state.live.length} live`;
@@ -1999,6 +2059,40 @@
         const lbBody = document.getElementById('flat-lb-body');
         if (lbBody) lbBody.innerHTML = renderStandingsRowsHtml();
       }
+
+      async function triggerFlatOpenPlay(tc) {
+        const btn = document.getElementById('flat-open-play-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Creating...'; }
+        try {
+          const res = await fetch('/match/api/open-play/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ time_control: tc }),
+          });
+          const data = await res.json();
+          if (data.success && data.play_url) {
+            const box = document.getElementById('flat-open-result');
+            document.getElementById('flat-open-msg').textContent = data.message || `Ready (${data.color})`;
+            const joinA = document.getElementById('flat-open-join-link');
+            joinA.href = data.play_url;
+            joinA.textContent = `Join as ${data.color} (${data.time_control})`;
+            document.getElementById('flat-open-spec-link').href = data.spectate_url || data.play_url;
+            box.style.display = 'flex';
+            await refreshLobby();
+          } else {
+            showToast(data.error || 'Could not create Lichess link.', true);
+          }
+        } catch {
+          showToast('Network error creating Lichess link.', true);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Create / Join Lichess link'; }
+        }
+      }
+
+      document.getElementById('flat-open-play-btn')?.addEventListener('click', () => {
+        const tc = document.getElementById('flat-tc-label')?.textContent || '10+0';
+        triggerFlatOpenPlay(tc);
+      });
 
       document.querySelectorAll('#flat-tc-grid .pair-tile').forEach(card => {
         card.addEventListener('click', () => {
@@ -2160,6 +2254,7 @@
           const res = await fetch('/match/api/lobby/data/?sync=1');
           const d = await res.json();
           if (!d.success) return;
+          state.waiting = d.waiting_matches || [];
           state.live = d.live_matches || [];
           state.recent = d.recent_matches || [];
           state.leaderboard = d.leaderboard || [];
@@ -2170,7 +2265,16 @@
           renderFlatView();
           renderGlassCard();
           if (glassCtrl) {
-            glassCtrl.updateChallenges([...state.incoming, ...state.outgoing]);
+            const pawnItems = [
+              ...state.incoming,
+              ...state.outgoing,
+              ...state.waiting.map(w => ({
+                display_name: `${w.creator_name} (open ${w.open_color})`,
+                rating: w.creator_rating || 'Open',
+                time_control: w.time_control,
+              })),
+            ];
+            glassCtrl.updateChallenges(pawnItems);
             glassCtrl.updateLiveMatches(state.live);
           }
         } catch {}
@@ -2218,7 +2322,16 @@
       }
 
       if (glassCtrl) {
-        glassCtrl.updateChallenges([...state.incoming, ...state.outgoing]);
+        const initPawnItems = [
+          ...state.incoming,
+          ...state.outgoing,
+          ...state.waiting.map(w => ({
+            display_name: `${w.creator_name} (open ${w.open_color})`,
+            rating: w.creator_rating || 'Open',
+            time_control: w.time_control,
+          })),
+        ];
+        glassCtrl.updateChallenges(initPawnItems);
         glassCtrl.updateLiveMatches(state.live);
       }
 

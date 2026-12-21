@@ -490,3 +490,61 @@ class LichessChallengeFlowTests(TestCase):
         match.refresh_from_db()
         self.assertEqual(match.status, 'END')
         self.assertEqual(match.result, '0-1')
+
+    @patch('match.views.create_open_challenge')
+    def test_open_play_creates_then_matches_same_time_control_with_opposite_color(self, mock_open):
+        mock_open.return_value = {
+            'ok': True,
+            'lichess_game_id': 'open3201',
+            'spectate_url': 'https://lichess.org/open3201',
+            'white_url': 'https://lichess.org/open3201?color=white',
+            'black_url': 'https://lichess.org/open3201?color=black',
+            'time_control': '3+2',
+        }
+
+        c_alice = Client(HTTP_HOST='localhost')
+        c_alice.force_login(self.alice)
+        first = c_alice.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2'}),
+            content_type='application/json',
+        )
+        self.assertEqual(first.status_code, 200)
+        d1 = first.json()
+        self.assertTrue(d1['success'])
+        self.assertFalse(d1['matched'])
+        self.assertEqual(d1['color'], 'white')
+        self.assertEqual(d1['play_url'], 'https://lichess.org/open3201?color=white')
+        self.assertEqual(d1['spectate_url'], 'https://lichess.org/open3201')
+
+        # Same user clicking 3+2 again reuses their waiting game instead of self-matching
+        repeat = c_alice.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2'}),
+            content_type='application/json',
+        )
+        self.assertEqual(repeat.status_code, 200)
+        self.assertTrue(repeat.json()['reused'])
+        self.assertEqual(repeat.json()['play_url'], d1['play_url'])
+
+        # Second player clicking 3+2 gets matched into the SAME game with the OPPOSITE color
+        c_bob = Client(HTTP_HOST='localhost')
+        c_bob.force_login(self.bob)
+        second = c_bob.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2'}),
+            content_type='application/json',
+        )
+        self.assertEqual(second.status_code, 200)
+        d2 = second.json()
+        self.assertTrue(d2['success'])
+        self.assertTrue(d2['matched'])
+        self.assertEqual(d2['lichess_game_id'], 'open3201')
+        self.assertEqual(d2['color'], 'black')
+        self.assertEqual(d2['play_url'], 'https://lichess.org/open3201?color=black')
+        self.assertEqual(mock_open.call_count, 1)
+
+        match_obj = Match.objects.get(pk=d1['match_id'])
+        self.assertEqual(match_obj.status, 'LIVE')
+        self.assertEqual(match_obj.player_white, self.alice)
+        self.assertEqual(match_obj.player_black, self.bob)
