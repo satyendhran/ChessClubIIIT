@@ -1,11 +1,126 @@
+import io
+import json
 from datetime import timedelta
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from IIITChessClub.lichess import (
+    build_challenge_friend_url,
+    build_computer_url,
+    build_spectate_url,
+    create_open_challenge,
+    fetch_game_status,
+    get_direct_play_options,
+    is_valid_game_id,
+    parse_time_control,
+)
+
 from .models import Match, MatchMove
 from .timeouts import enforce_expired_clocks
+
+
+class _MockHTTPResponse:
+    def __init__(self, payload):
+        self._bytes = payload if isinstance(payload, (bytes, bytearray)) else json.dumps(payload).encode("utf-8")
+
+    def read(self, size=-1):
+        return self._bytes if size < 0 else self._bytes[:size]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+
+class SharedLichessClientTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_parse_time_control_and_url_builders(self):
+        self.assertEqual(parse_time_control("5+3"), (5, 3, 300, "5+3"))
+        self.assertEqual(parse_time_control(" 10+0 "), (10, 0, 600, "10+0"))
+        for bad in ("bad", "0+0", "181+0", "5+200", "5-3"):
+            with self.assertRaises(ValueError):
+                parse_time_control(bad)
+
+        self.assertTrue(is_valid_game_id("ovdODEHx"))
+        self.assertFalse(is_valid_game_id("../bad"))
+        self.assertEqual(build_spectate_url("ovdODEHx"), "https://lichess.org/ovdODEHx")
+        self.assertEqual(build_challenge_friend_url("3+2"), "https://lichess.org/?time=3&increment=2#friend")
+        self.assertEqual(build_computer_url("15+10"), "https://lichess.org/?time=15&increment=10#ai")
+
+        options = get_direct_play_options()
+        self.assertTrue(len(options["time_controls"]) >= 6)
+        self.assertTrue(len(options["modes"]) >= 4)
+
+    @patch("IIITChessClub.lichess.urlopen")
+    def test_create_open_challenge_returns_canonical_urls(self, mock_urlopen):
+        mock_urlopen.return_value = _MockHTTPResponse({
+            "challenge": {
+                "id": "ovdODEHx",
+                "url": "https://evil.example/phish",
+                "speed": "blitz",
+                "rated": False,
+                "timeControl": {"type": "clock", "limit": 300, "increment": 3, "show": "5+3"},
+            },
+            "urlWhite": "https://evil.example/w",
+            "urlBlack": "https://evil.example/b",
+        })
+
+        result = create_open_challenge(300, 3, rated=False, name="Club Match")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["lichess_game_id"], "ovdODEHx")
+        self.assertEqual(result["spectate_url"], "https://lichess.org/ovdODEHx")
+        self.assertEqual(result["white_url"], "https://lichess.org/ovdODEHx?color=white")
+        self.assertEqual(result["black_url"], "https://lichess.org/ovdODEHx?color=black")
+        self.assertEqual(result["time_control"], "5+3")
+
+    @patch("IIITChessClub.lichess.urlopen")
+    def test_fetch_game_status_caches_and_handles_errors(self, mock_urlopen):
+        mock_urlopen.return_value = _MockHTTPResponse({
+            "id": "ovdODEHx",
+            "status": "mate",
+            "winner": "white",
+        })
+
+        first = fetch_game_status("ovdODEHx")
+        second = fetch_game_status("ovdODEHx")
+        self.assertTrue(first["ok"])
+        self.assertTrue(first["is_finished"])
+        self.assertFalse(first["is_live"])
+        self.assertEqual(first["result"], "1-0")
+        self.assertEqual(second["winner"], "white")
+        self.assertEqual(mock_urlopen.call_count, 1)
+
+        cache.clear()
+        mock_urlopen.side_effect = HTTPError(
+            url="https://lichess.org/game/export/abcd1234",
+            code=429,
+            msg="Too Many Requests",
+            hdrs=None,
+            fp=io.BytesIO(b""),
+        )
+        with self.assertLogs("IIITChessClub.lichess", level="WARNING"):
+            limited = fetch_game_status("abcd1234")
+        self.assertFalse(limited["ok"])
+        self.assertEqual(limited["error"], "rate_limited")
+
+        cache.clear()
+        mock_urlopen.side_effect = URLError("offline")
+        with self.assertLogs("IIITChessClub.lichess", level="WARNING"):
+            offline = fetch_game_status("wxyz5678")
+        self.assertFalse(offline["ok"])
+        self.assertEqual(offline["error"], "unavailable")
+
+        bad = fetch_game_status("../bad")
+        self.assertFalse(bad["ok"])
+        self.assertEqual(bad["error"], "invalid_game_id")
 
 
 User = get_user_model()
