@@ -527,6 +527,7 @@ def accept_challenge(request, challenge_id):
             "color": "black" if accepter_is_white else "white",
             "time_control": normalized_tc,
             "opponent": request.user.display_name,
+            "opponent_rating": _player_rating(request.user),
         },
     )
 
@@ -539,6 +540,8 @@ def accept_challenge(request, challenge_id):
         "color": "white" if accepter_is_white else "black",
         "color_reason": assignment["reason"],
         "time_control": normalized_tc,
+        "opponent": challenge.challenger.display_name,
+        "opponent_rating": _player_rating(challenge.challenger),
     })
 
 
@@ -584,6 +587,9 @@ def challenge_status(request):
             "redirect_url": first["redirect_url"],
             "spectate_url": first.get("spectate_url"),
             "opponent": first.get("opponent", ""),
+            "opponent_rating": first.get("opponent_rating"),
+            "color": first.get("color", ""),
+            "time_control": first.get("time_control", ""),
         })
 
     incoming = ChallengeRequest.objects.filter(challenged=request.user, status="PENDING").count()

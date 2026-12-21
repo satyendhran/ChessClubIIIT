@@ -4,17 +4,38 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Play Lobby — Chess Club IIITH</title>
-  <meta name="description" content="Start a game on Lichess, challenge club members, and spectate live matches.">
+  <meta name="description" content="Interactive 3D glass chess lobby with Lichess quick play, club challenges, live spectating, and a fast flat board mode.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
   <style>
     /* =====================================================================
-       Play Lobby — Lichess / Chess.com inspired flat editorial design
-       Restrained, warm chess palette · 4px/8px grid · Light & Dark modes
+       Shared Theme Variables — 3D Glass (Dark: White pieces / Light: Black)
+       + Flat Board (Warm Lichess × Chess.com stone/olive palette)
        ===================================================================== */
     body.lobby-page {
+      /* Glass mode — Light default */
+      --g-bg: #ebe7f4;
+      --g-text: #1b1030;
+      --g-text-muted: #524869;
+      --g-nav-bg: rgba(255, 255, 255, 0.72);
+      --g-nav-border: rgba(27, 16, 48, 0.1);
+      --g-tag-bg: rgba(255, 255, 255, 0.88);
+      --g-tag-text: #1b1030;
+      --g-card-bg: #ffffff;
+      --g-card-text: #1b1030;
+      --g-card-muted: #5a5070;
+      --g-chip-bg: #ece8f6;
+      --g-chip-active-bg: #1b1030;
+      --g-chip-active-text: #ffffff;
+      --g-cta: #d94814;
+      --g-cta-hover: #bd3c0e;
+      --g-cta-text: #ffffff;
+      --g-border: rgba(27, 16, 48, 0.12);
+
+      /* Flat mode — Light palette */
       --l-bg: #F3F2EE;
       --l-surface: #FFFFFF;
       --l-surface-alt: #EAE7DF;
@@ -36,12 +57,31 @@
       --l-danger-border: #D9A0A0;
       --l-radius: 4px;
 
-      background: var(--l-bg);
-      color: var(--l-text);
+      margin: 0;
+      background: var(--g-bg);
+      color: var(--g-text);
       font-family: var(--font-body);
     }
 
     [data-theme="dark"] body.lobby-page {
+      --g-bg: #120b26;
+      --g-text: #f7f4ff;
+      --g-text-muted: #c2b8da;
+      --g-nav-bg: rgba(18, 11, 38, 0.62);
+      --g-nav-border: rgba(255, 255, 255, 0.12);
+      --g-tag-bg: rgba(255, 255, 255, 0.94);
+      --g-tag-text: #1b1030;
+      --g-card-bg: #ffffff;
+      --g-card-text: #1b1030;
+      --g-card-muted: #564c6b;
+      --g-chip-bg: #ece8f6;
+      --g-chip-active-bg: #1b1030;
+      --g-chip-active-text: #ffffff;
+      --g-cta: #f2551f;
+      --g-cta-hover: #ff6935;
+      --g-cta-text: #190800;
+      --g-border: rgba(255, 255, 255, 0.14);
+
       --l-bg: #161512;
       --l-surface: #1F1E1A;
       --l-surface-alt: #282621;
@@ -65,6 +105,18 @@
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) body.lobby-page {
+        --g-bg: #120b26;
+        --g-text: #f7f4ff;
+        --g-text-muted: #c2b8da;
+        --g-nav-bg: rgba(18, 11, 38, 0.62);
+        --g-nav-border: rgba(255, 255, 255, 0.12);
+        --g-tag-bg: rgba(255, 255, 255, 0.94);
+        --g-tag-text: #1b1030;
+        --g-cta: #f2551f;
+        --g-cta-hover: #ff6935;
+        --g-cta-text: #190800;
+        --g-border: rgba(255, 255, 255, 0.14);
+
         --l-bg: #161512;
         --l-surface: #1F1E1A;
         --l-surface-alt: #282621;
@@ -87,70 +139,586 @@
       }
     }
 
-    /* Harmonize existing navbar with lobby palette */
-    body.lobby-page .navbar {
+    body.lobby-page.mode-flat {
+      background: var(--l-bg);
+      color: var(--l-text);
+    }
+
+    /* ===== Slim Unified Top Navbar ===== */
+    .lobby-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--g-nav-bg);
+      border-bottom: 1px solid var(--g-nav-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-sizing: border-box;
+    }
+
+    body.lobby-page.mode-flat .lobby-topbar {
+      position: sticky;
       background: var(--l-surface);
+      border-bottom: 1px solid var(--l-border);
+      backdrop-filter: none;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .topbar-brand {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--g-text);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    body.lobby-page.mode-flat .topbar-brand {
+      color: var(--l-text);
+    }
+
+    .topbar-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .topbar-links a {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--g-text-muted);
+      text-decoration: none;
+      transition: color 120ms ease;
+    }
+
+    .topbar-links a:hover {
+      color: var(--g-text);
+    }
+
+    body.lobby-page.mode-flat .topbar-links a {
+      color: var(--l-text-muted);
+    }
+
+    body.lobby-page.mode-flat .topbar-links a:hover {
+      color: var(--l-text);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tb-btn {
+      height: 32px;
+      padding: 0 12px;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border-radius: 99px;
+      border: 1px solid var(--g-nav-border);
+      background: var(--g-tag-bg);
+      color: var(--g-tag-text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 120ms ease, transform 90ms ease;
+    }
+
+    .tb-btn:hover {
+      opacity: 0.9;
+    }
+
+    .tb-btn:active {
+      transform: scale(0.96);
+    }
+
+    body.lobby-page.mode-flat .tb-btn {
+      border-radius: var(--l-radius);
+      background: var(--l-surface-alt);
+      border-color: var(--l-border);
+      color: var(--l-text);
+    }
+
+    /* ===== Mode Visibility ===== */
+    #glass-lobby-view {
+      display: block;
+    }
+
+    #flat-lobby-view {
+      display: none;
+    }
+
+    body.lobby-page.mode-flat #glass-lobby-view {
+      display: none;
+    }
+
+    body.lobby-page.mode-flat #flat-lobby-view {
+      display: block;
+    }
+
+    /* ===== 3D Glass Board View ===== */
+    #glass-lobby-view {
+      position: relative;
+      height: 100vh;
+      min-height: 640px;
+      overflow: hidden;
+      font-family: "Outfit", var(--font-display), system-ui, sans-serif;
+    }
+
+    #glass-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+      cursor: grab;
+      display: block;
+    }
+
+    .glass-header {
+      position: absolute;
+      top: 68px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 20px;
+      z-index: 10;
+    }
+
+    .glass-header h1 {
+      font-family: "Outfit", var(--font-display), system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(36px, 6.2vw, 84px);
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      margin: 0;
+      color: var(--g-text);
+    }
+
+    .glass-header p {
+      margin: 6px 0 0;
+      font-size: 0.9375rem;
+      color: var(--g-text-muted);
+    }
+
+    .glass-tags {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .glass-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      white-space: nowrap;
+      border: 0;
+      border-radius: 99px;
+      padding: 7px 14px;
+      font-family: "Outfit", var(--font-body), sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      background: var(--g-tag-bg);
+      color: var(--g-tag-text);
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+      transition: transform 120ms ease;
+    }
+
+    .glass-tag:hover {
+      transform: translate(-50%, calc(-100% - 2px));
+    }
+
+    .glass-tag.is-pawn {
+      background: #1b1030;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    [data-theme="light"] .glass-tag.is-pawn {
+      background: #1b1030;
+      color: #ffffff;
+    }
+
+    /* Edge pawn hover tooltip (#2) */
+    .pawn-tooltip {
+      position: fixed;
+      z-index: 800;
+      pointer-events: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #1b1030;
+      color: #ffffff;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 100ms ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .pawn-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Mobile swipeable piece strip (#7) */
+    .mobile-piece-strip {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 248px;
+      z-index: 25;
+      padding: 0 12px;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .mobile-piece-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mobile-piece-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--g-nav-border);
+      background: var(--g-tag-bg);
+      color: var(--g-tag-text);
+      border-radius: 99px;
+      padding: 8px 14px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mobile-piece-pill.active {
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+      border-color: var(--g-cta);
+    }
+
+    /* Bottom Practical White Card */
+    .glass-card {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(580px, 100%);
+      box-sizing: border-box;
+      background: var(--g-card-bg);
+      color: var(--g-card-text);
+      text-align: center;
+      padding: 18px 22px calc(20px + env(safe-area-inset-bottom, 0px));
+      border-radius: 26px 26px 0 0;
+      z-index: 30;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+    }
+
+    .gc-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .gc-nav {
+      width: 36px;
+      height: 36px;
+      border-radius: 99px;
+      border: 0;
+      background: var(--g-chip-bg);
+      color: var(--g-card-text);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gc-nav:hover {
+      background: #dfd8ee;
+    }
+
+    .gc-title {
+      margin: 0;
+      font-family: "Outfit", var(--font-display), sans-serif;
+      font-weight: 500;
+      font-size: 1.625rem;
+      letter-spacing: -0.02em;
+      color: var(--g-card-text);
+      min-width: 180px;
+    }
+
+    .gc-info {
+      margin: 4px 0 12px;
+      font-size: 0.9rem;
+      color: var(--g-card-muted);
+    }
+
+    .gc-opts {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .gc-chip {
+      border: 0;
+      border-radius: 99px;
+      min-height: 36px;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      background: var(--g-chip-bg);
+      color: var(--g-card-text);
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, transform 90ms ease;
+    }
+
+    .gc-chip:active {
+      transform: scale(0.95);
+    }
+
+    .gc-chip[aria-pressed="true"] {
+      background: var(--g-chip-active-bg);
+      color: var(--g-chip-active-text);
+    }
+
+    .gc-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .gc-cta {
+      flex: 1;
+      border: 0;
+      border-radius: 99px;
+      min-height: 46px;
+      padding: 0 20px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--g-cta);
+      color: var(--g-cta-text);
+      cursor: pointer;
+      transition: background-color 120ms ease, transform 90ms ease;
+    }
+
+    .gc-cta:hover {
+      background: var(--g-cta-hover);
+    }
+
+    .gc-cta:active {
+      transform: scale(0.98);
+    }
+
+    .gc-quick-again {
+      border: 1px solid #d7d1e6;
+      border-radius: 99px;
+      min-height: 46px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: #ffffff;
+      color: #1b1030;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gc-quick-again:hover {
+      background: var(--g-chip-bg);
+    }
+
+    .gc-live-strip {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .gc-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: var(--g-chip-bg);
+      color: var(--g-card-text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .gc-live-pill:hover {
+      background: #dfd8ee;
+    }
+
+    /* Slide-over Drawer (used by Rook Challenges & Permanent Pawn All-Features) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(12, 7, 30, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lobby-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 100%);
+      z-index: 950;
+      background: var(--l-surface);
+      color: var(--l-text);
+      border-left: 1px solid var(--l-border);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
+    }
+
+    .lobby-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
       border-bottom: 1px solid var(--l-border);
     }
 
-    body.lobby-page .nav-logo,
-    body.lobby-page .nav-link:hover,
-    body.lobby-page .nav-link.active {
+    .drawer-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 600;
       color: var(--l-text);
     }
 
-    body.lobby-page .nav-link {
-      color: var(--l-text-muted);
+    .drawer-body {
+      padding: 18px 20px 28px;
+      overflow-y: auto;
+      flex: 1;
     }
 
-    body.lobby-page .theme-toggle {
+    .drawer-section-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--l-text-muted);
+      margin: 18px 0 8px;
+    }
+
+    .drawer-section-title:first-child {
+      margin-top: 0;
+    }
+
+    .pawn-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pawn-menu-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 12px 14px;
       background: var(--l-surface-alt);
       border: 1px solid var(--l-border);
+      border-radius: 6px;
+      text-decoration: none;
       color: var(--l-text);
-      border-radius: var(--l-radius);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
     }
 
-    body.lobby-page .nav-cta {
-      background: var(--l-accent);
-      color: var(--l-accent-ink);
-      border: 1px solid var(--l-accent);
-      border-radius: var(--l-radius);
+    .pawn-menu-tile:hover {
+      background: var(--l-surface-hover);
+      border-color: var(--l-border-strong);
+    }
+
+    .pawn-menu-tile strong {
+      font-size: 0.875rem;
       font-weight: 600;
     }
 
-    body.lobby-page .nav-cta:hover {
-      background: var(--l-accent-hover);
-      border-color: var(--l-accent-hover);
-    }
-
-    body.lobby-page .footer {
-      background: var(--l-surface);
-      border-top: 1px solid var(--l-border);
+    .pawn-menu-tile span {
+      font-size: 0.75rem;
       color: var(--l-text-muted);
     }
 
-    body.lobby-page .footer strong {
-      color: var(--l-text);
+    /* Accepted Opponent Match Toast on 3D View */
+    .glass-match-banner {
+      display: none;
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 850;
+      background: #ffffff;
+      color: #1b1030;
+      border-radius: 16px;
+      padding: 12px 18px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 24px);
     }
 
-    body.lobby-page .footer a {
-      color: var(--l-text-muted);
+    .glass-match-banner.visible {
+      display: flex;
     }
 
-    body.lobby-page .footer a:hover {
-      color: var(--l-accent);
-    }
-
-    /* Container */
+    /* ===== Flat 2D Lobby (Mode #8 — Warm Lichess × Chess.com) ===== */
     .lobby-wrap {
       width: 100%;
       max-width: 1200px;
       margin: 0 auto;
-      padding: 32px 24px 64px;
+      padding: 28px 24px 64px;
       box-sizing: border-box;
     }
 
-    /* Buttons */
     .l-btn {
       display: inline-flex;
       align-items: center;
@@ -167,12 +735,11 @@
       border: 1px solid var(--l-border-strong);
       background: var(--l-surface);
       color: var(--l-text);
-      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 90ms ease;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 90ms ease;
     }
 
     .l-btn:hover {
       background: var(--l-surface-alt);
-      border-color: var(--l-text-muted);
     }
 
     .l-btn:active:not(:disabled) {
@@ -188,7 +755,6 @@
     .l-btn-primary:hover {
       background: var(--l-accent-hover);
       border-color: var(--l-accent-hover);
-      color: var(--l-accent-ink);
     }
 
     .l-btn-sm {
@@ -201,7 +767,6 @@
       font-size: 0.9375rem;
     }
 
-    /* Header row */
     .lobby-top {
       display: flex;
       align-items: flex-end;
@@ -216,69 +781,16 @@
       font-size: clamp(1.875rem, 3vw, 2.375rem);
       font-weight: 700;
       letter-spacing: -0.025em;
-      line-height: 1.1;
-      margin: 0 0 8px 0;
+      margin: 0 0 6px;
       color: var(--l-text);
     }
 
     .lobby-top p {
       font-size: 0.9375rem;
-      line-height: 1.5;
       color: var(--l-text-muted);
       margin: 0;
-      max-width: 56ch;
     }
 
-    /* Alerts & Banners */
-    .accepted-banner {
-      display: none;
-      margin-bottom: 24px;
-      padding: 16px 20px;
-      background: var(--l-accent-soft);
-      border: 1px solid var(--l-accent);
-      border-radius: var(--l-radius);
-      color: var(--l-accent-soft-ink);
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .accepted-banner.visible {
-      display: flex;
-    }
-
-    .lobby-toast {
-      display: none;
-      margin-bottom: 24px;
-      padding: 12px 16px;
-      background: var(--l-surface);
-      border: 1px solid var(--l-border-strong);
-      border-radius: var(--l-radius);
-      color: var(--l-text);
-      font-size: 0.875rem;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .lobby-toast.visible {
-      display: flex;
-    }
-
-    .lobby-toast.is-error {
-      background: var(--l-danger-soft);
-      border-color: var(--l-danger-border);
-      color: var(--l-danger);
-    }
-
-    .lobby-toast.is-success {
-      background: var(--l-accent-soft);
-      border-color: var(--l-accent);
-      color: var(--l-accent-soft-ink);
-    }
-
-    /* Main Asymmetric 2-Column Layout */
     .lobby-layout {
       display: grid;
       grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
@@ -290,7 +802,6 @@
       min-width: 0;
     }
 
-    /* Surface cards */
     .l-card {
       background: var(--l-surface);
       border: 1px solid var(--l-border);
@@ -299,23 +810,19 @@
       margin-bottom: 24px;
     }
 
-    .l-card:last-child {
-      margin-bottom: 0;
-    }
-
     .l-card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
     .l-card-head h2 {
       font-family: var(--font-display);
       font-size: 1.125rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
       margin: 0;
       color: var(--l-text);
     }
@@ -326,56 +833,6 @@
       color: var(--l-text-muted);
     }
 
-    /* Lichess-style Quick Pairing Matrix (Balanced 3x3 + bottom row) */
-    .cat-bar {
-      position: relative;
-      display: inline-flex;
-      background: var(--l-surface-alt);
-      border: 1px solid var(--l-border);
-      border-radius: var(--l-radius);
-      padding: 2px;
-      margin-bottom: 16px;
-      max-width: 100%;
-      overflow-x: auto;
-    }
-
-    .cat-btn {
-      position: relative;
-      z-index: 1;
-      background: transparent;
-      border: none;
-      padding: 6px 12px;
-      font-family: var(--font-body);
-      font-size: 0.8125rem;
-      font-weight: 500;
-      color: var(--l-text-muted);
-      border-radius: 2px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: color 120ms ease, transform 90ms ease;
-    }
-
-    .cat-btn:active {
-      transform: scale(0.95);
-    }
-
-    .cat-btn.active {
-      color: var(--l-text);
-      font-weight: 600;
-    }
-
-    .cat-glide {
-      position: absolute;
-      top: 2px;
-      bottom: 2px;
-      left: 0;
-      background: var(--l-surface);
-      border-radius: 2px;
-      border: 1px solid var(--l-border);
-      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 160ms cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-    }
-
     .pair-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -383,7 +840,6 @@
     }
 
     .pair-tile {
-      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -395,48 +851,11 @@
       border: 1px solid var(--l-border);
       border-radius: var(--l-radius);
       cursor: pointer;
-      transition: background-color 120ms ease, border-color 120ms ease, transform 90ms ease;
-    }
-
-    .pair-tile:hover {
-      background: var(--l-surface-hover);
-      border-color: var(--l-border-strong);
-    }
-
-    .pair-tile:active {
-      transform: scale(0.97);
     }
 
     .pair-tile.selected {
       background: var(--l-accent-soft);
       border-color: var(--l-accent);
-    }
-
-    .pair-tile.hidden-by-filter {
-      display: none;
-    }
-
-    .pair-time {
-      font-family: var(--font-display);
-      font-size: 1.375rem;
-      font-weight: 600;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      color: var(--l-text);
-    }
-
-    .pair-tile.selected .pair-time {
-      color: var(--l-accent-soft-ink);
-    }
-
-    .pair-cat {
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--l-text-muted);
-    }
-
-    .pair-tile.selected .pair-cat {
-      color: var(--l-accent-soft-ink);
     }
 
     .pair-tile-wide {
@@ -446,112 +865,29 @@
       gap: 12px;
     }
 
+    .pair-time {
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      font-weight: 600;
+      color: var(--l-text);
+    }
+
+    .pair-cat {
+      font-size: 0.75rem;
+      color: var(--l-text-muted);
+    }
+
     .pair-launch {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       margin-top: 16px;
       padding-top: 16px;
       border-top: 1px solid var(--l-border);
       flex-wrap: wrap;
     }
 
-    .pair-launch-info {
-      font-size: 0.875rem;
-      color: var(--l-text-muted);
-    }
-
-    .pair-launch-info strong {
-      font-family: var(--font-mono);
-      color: var(--l-text);
-      font-weight: 600;
-    }
-
-    .pair-launch-btns {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Tabs below pairing grid (#4 Tap indicator glide) */
-    .tabs-bar {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      border-bottom: 1px solid var(--l-border);
-      margin-bottom: 16px;
-    }
-
-    .tabs-group {
-      position: relative;
-      display: flex;
-      gap: 20px;
-      overflow-x: auto;
-    }
-
-    .l-tab {
-      background: none;
-      border: none;
-      padding: 12px 0;
-      font-family: var(--font-body);
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: var(--l-text-muted);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: color 120ms ease;
-    }
-
-    .l-tab:hover,
-    .l-tab.active {
-      color: var(--l-text);
-    }
-
-    .l-tab.active {
-      font-weight: 600;
-    }
-
-    .l-tab-count {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--l-text-muted);
-    }
-
-    .tab-glide {
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      height: 2px;
-      background: var(--l-accent);
-      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-    }
-
-    .l-tab:focus-visible,
-    .l-btn:focus-visible,
-    .pair-tile:focus-visible,
-    .cat-btn:focus-visible,
-    .hold-btn:focus-visible,
-    .popover-tc-btn:focus-visible {
-      outline: 2px solid var(--l-accent);
-      outline-offset: 2px;
-    }
-
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
-    /* Clean list rows */
     .row-list {
       border-top: 1px solid var(--l-border);
     }
@@ -560,7 +896,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       padding: 12px 0;
       border-bottom: 1px solid var(--l-border);
       flex-wrap: wrap;
@@ -578,12 +914,11 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
     .item-sub {
       font-family: var(--font-mono);
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       color: var(--l-text-muted);
       margin-top: 2px;
     }
@@ -597,7 +932,6 @@
     .chip {
       font-family: var(--font-mono);
       font-size: 0.75rem;
-      font-weight: 500;
       padding: 2px 8px;
       border-radius: 2px;
       background: var(--l-surface-alt);
@@ -605,150 +939,20 @@
       color: var(--l-text);
     }
 
-    /* More modes 2-col compact grid */
-    .modes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .mode-tile {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 12px 16px;
-      background: var(--l-surface-alt);
-      border: 1px solid var(--l-border);
-      border-radius: var(--l-radius);
-      text-decoration: none;
-      transition: background-color 120ms ease, border-color 120ms ease;
-    }
-
-    .mode-tile:hover {
-      background: var(--l-surface-hover);
-      border-color: var(--l-border-strong);
-    }
-
-    .mode-tile strong {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--l-text);
-    }
-
-    .mode-tile span {
-      font-size: 0.8125rem;
-      color: var(--l-text-muted);
-    }
-
-    /* Color balance strip */
-    .balance-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--l-border);
-    }
-
-    .balance-cell {
-      padding: 10px 12px;
-      background: var(--l-surface-alt);
-      border: 1px solid var(--l-border);
-      border-radius: var(--l-radius);
-    }
-
-    .balance-k {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--l-text-muted);
-      margin-bottom: 2px;
-    }
-
-    .balance-v {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 0.9375rem;
-      font-weight: 600;
-      color: var(--l-text);
-    }
-
-    /* Right column: Mini Chessboard card (authentic chess identity, real SVGs) */
-    .board-card {
-      padding: 16px;
-    }
-
-    .mini-board {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border: 1px solid var(--l-board-border);
-      border-radius: 2px;
-      overflow: hidden;
-      margin-bottom: 12px;
-      user-select: none;
-    }
-
-    .sq {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .sq.light {
-      background: var(--l-board-light);
-    }
-
-    .sq.dark {
-      background: var(--l-board-dark);
-    }
-
-    .sq img {
-      width: 84%;
-      height: 84%;
-      pointer-events: none;
-      display: block;
-    }
-
-    .board-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .board-caption {
-      font-size: 0.8125rem;
-      color: var(--l-text-muted);
-    }
-
-    /* Sidebar Standings */
     .standings-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 12px;
-      flex-wrap: nowrap;
     }
 
     .standings-head h2 {
       font-family: var(--font-display);
-      font-size: 1.125rem;
+      font-size: 1.05rem;
       font-weight: 600;
       margin: 0;
-      color: var(--l-text);
       white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .search-expand-wrap {
-      display: flex;
-      justify-content: flex-end;
-      flex: 1;
-      min-width: 0;
     }
 
     .search-expand {
@@ -761,16 +965,12 @@
       background: var(--l-surface-alt);
       border: 1px solid var(--l-border);
       border-radius: var(--l-radius);
-      transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 120ms ease, background-color 120ms ease;
-    }
-
-    .search-expand::placeholder {
-      color: var(--l-text-muted);
+      transition: width 180ms ease, border-color 120ms ease;
     }
 
     .search-expand:focus {
       outline: none;
-      width: 184px;
+      width: 180px;
       border-color: var(--l-accent);
       background: var(--l-surface);
     }
@@ -783,7 +983,6 @@
     .lb-table th {
       font-family: var(--font-mono);
       font-size: 0.75rem;
-      font-weight: 500;
       color: var(--l-text-muted);
       padding: 8px 0;
       border-bottom: 1px solid var(--l-border-strong);
@@ -808,22 +1007,10 @@
       padding: 10px 0;
       border-bottom: 1px solid var(--l-border);
       font-size: 0.875rem;
-      vertical-align: middle;
-    }
-
-    .lb-table tr:last-child td {
-      border-bottom: none;
     }
 
     .lb-table tr.hidden-row {
       display: none;
-    }
-
-    .lb-rank {
-      font-family: var(--font-mono);
-      font-size: 0.8125rem;
-      color: var(--l-text-muted);
-      width: 28px;
     }
 
     .lb-name {
@@ -833,11 +1020,6 @@
       text-decoration: none;
     }
 
-    .lb-name:hover {
-      color: var(--l-accent);
-      text-decoration: underline;
-    }
-
     .lb-handle {
       display: block;
       font-family: var(--font-mono);
@@ -845,34 +1027,38 @@
       color: var(--l-text-muted);
     }
 
-    .lb-table td.col-rating {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: var(--l-text);
+    .mini-board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 1px solid var(--l-board-border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 12px;
     }
 
-    .standings-foot {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--l-border);
+    .sq {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: center;
     }
 
-    .standings-foot a {
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--l-accent);
-      text-decoration: none;
+    .sq.light {
+      background: var(--l-board-light);
     }
 
-    .standings-foot a:hover {
-      text-decoration: underline;
+    .sq.dark {
+      background: var(--l-board-dark);
     }
 
-    /* Hold to confirm (#2) */
+    .sq img {
+      width: 84%;
+      height: 84%;
+      display: block;
+    }
+
     .hold-btn {
       position: relative;
       overflow: hidden;
@@ -881,18 +1067,8 @@
       border-radius: var(--l-radius);
       color: var(--l-text);
       padding: 6px 12px;
-      font-family: var(--font-body);
       font-size: 0.8125rem;
-      font-weight: 500;
       cursor: pointer;
-      user-select: none;
-      touch-action: none;
-      transition: border-color 120ms ease, color 120ms ease;
-    }
-
-    .hold-btn:hover {
-      border-color: var(--l-danger);
-      color: var(--l-danger);
     }
 
     .hold-btn-fill {
@@ -901,7 +1077,6 @@
       width: 0%;
       background: var(--l-danger-soft);
       pointer-events: none;
-      z-index: 0;
     }
 
     .hold-btn.holding .hold-btn-fill {
@@ -914,36 +1089,20 @@
       z-index: 1;
     }
 
-    /* Button to progress (#6) */
-    .btn-progress {
-      min-width: 84px;
-    }
-
-    .btn-progress.is-loading {
-      cursor: wait;
-      opacity: 0.85;
-    }
-
-    .btn-progress.is-done {
-      background: var(--l-accent-soft);
-      border-color: var(--l-accent);
-      color: var(--l-accent-soft-ink);
-    }
-
-    /* Origin-aware challenge popover (#7) */
     .challenge-popover {
       position: fixed;
       z-index: 1200;
-      width: 248px;
+      width: 244px;
       background: var(--l-surface);
+      color: var(--l-text);
       border: 1px solid var(--l-border-strong);
-      border-radius: var(--l-radius);
-      padding: 16px;
-      transform-origin: top right;
+      border-radius: 6px;
+      padding: 14px;
       opacity: 0;
       transform: scale(0.95);
       pointer-events: none;
-      transition: opacity 130ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 120ms ease, transform 140ms ease;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
     }
 
     .challenge-popover.open {
@@ -952,25 +1111,11 @@
       pointer-events: auto;
     }
 
-    .popover-title {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--l-text);
-      margin-bottom: 2px;
-    }
-
-    .popover-sub {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--l-text-muted);
-      margin-bottom: 12px;
-    }
-
     .popover-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 12px;
+      margin: 10px 0;
     }
 
     .popover-tc-btn {
@@ -983,7 +1128,6 @@
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 120ms ease, background-color 120ms ease, transform 90ms ease;
     }
 
     .popover-tc-btn:hover {
@@ -992,60 +1136,77 @@
       color: var(--l-accent-soft-ink);
     }
 
-    .popover-tc-btn:active {
-      transform: scale(0.96);
+    .lobby-toast {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1300;
+      background: #1b1030;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
     }
 
-    /* Flat skeleton handoff (#5) */
-    .skeleton-stack {
+    .lobby-toast.visible {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 8px 0;
     }
 
-    .skeleton-row {
-      height: 44px;
-      background: var(--l-surface-alt);
-      border: 1px solid var(--l-border);
-      border-radius: var(--l-radius);
+    .lobby-toast.is-error {
+      background: #8e1e20;
     }
 
     .empty-copy {
-      padding: 16px 0;
+      padding: 14px 0;
       font-size: 0.875rem;
       color: var(--l-text-muted);
     }
 
-    /* Responsive */
+    .flat-footer {
+      background: var(--l-surface);
+      border-top: 1px solid var(--l-border);
+      padding: 20px 0;
+      color: var(--l-text-muted);
+    }
+
     @media (max-width: 960px) {
       .lobby-layout {
         grid-template-columns: minmax(0, 1fr);
       }
 
-      .board-card {
+      .flat-board-card {
         display: none;
       }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 680px) {
+      .topbar-links {
+        display: none;
+      }
+
+      .mobile-piece-strip {
+        display: flex;
+      }
+
+      .glass-header {
+        top: 64px;
+      }
+
+      .glass-header h1 {
+        font-size: clamp(30px, 9vw, 44px);
+      }
+
+      .glass-tag {
+        display: none;
+      }
+
       .lobby-wrap {
         padding: 20px 16px 48px;
-      }
-
-      .l-card-head {
-        flex-wrap: wrap;
-      }
-
-      .tabs-bar {
-        flex-wrap: wrap;
-        gap: 8px;
-        padding-bottom: 8px;
-      }
-
-      .tabs-group {
-        width: 100%;
-        gap: 16px;
       }
 
       .pair-grid {
@@ -1055,373 +1216,208 @@
       .pair-tile-wide {
         grid-column: span 2;
       }
-
-      .modes-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .balance-strip {
-        grid-template-columns: 1fr;
-      }
-
-      .l-card {
-        padding: 16px;
-      }
     }
   </style>
 </head>
 
 <body class="lobby-page">
-  <header class="navbar">
-    <div class="container">
-      <div class="nav-content">
-        <a href="{% url 'home' %}" class="nav-logo">Chess Club IIITH</a>
-        <ul class="nav-links">
-          <li><a href="{% url 'home' %}" class="nav-link">Home</a></li>
-          <li><a href="{% url 'leaderboard' %}" class="nav-link">Leaderboard</a></li>
-          <li><a href="{% url 'tournaments' %}" class="nav-link">Tournaments</a></li>
-          <li><a href="{% url 'newsletters' %}" class="nav-link">Newsletters</a></li>
-          <li><a href="{% url 'profile' %}" class="nav-link">Profiles</a></li>
-        </ul>
-        <div class="nav-controls">
-          <button class="theme-toggle" type="button" aria-label="Switch theme">Auto</button>
-          <a href="{% url 'match_lobby' %}" class="nav-cta" aria-current="page">Play Lobby</a>
+  <!-- Slim Unified Top Bar -->
+  <nav class="lobby-topbar" aria-label="Primary">
+    <div class="topbar-left">
+      <a href="{% url 'home' %}" class="topbar-brand">Chess Club IIITH</a>
+      <ul class="topbar-links">
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'leaderboard' %}">Leaderboard</a></li>
+        <li><a href="{% url 'tournaments' %}">Tournaments</a></li>
+        <li><a href="{% url 'profile' %}">Profiles</a></li>
+      </ul>
+    </div>
+    <div class="topbar-controls">
+      <button type="button" class="tb-btn" id="view-mode-toggle" title="Switch between 3D Glass Board and fast Flat 2D lobby">Flat mode</button>
+      <button type="button" class="tb-btn theme-toggle" aria-label="Switch theme">Auto</button>
+    </div>
+  </nav>
+
+  <!-- ===== 3D GLASS BOARD LOBBY ===== -->
+  <div id="glass-lobby-view">
+    <canvas id="glass-canvas" aria-hidden="true"></canvas>
+
+    <header class="glass-header">
+      <h1>Make your move</h1>
+      <p id="glass-subtitle">Drag the board, tap a piece, or press 1–6</p>
+    </header>
+
+    <div class="glass-tags" id="glass-tags"></div>
+
+    <!-- Mobile swipeable piece strip (#7) -->
+    <div class="mobile-piece-strip" id="mobile-piece-strip" role="tablist" aria-label="Play modes">
+      <button type="button" class="mobile-piece-pill active" data-mode="0">Knight · Quick play</button>
+      <button type="button" class="mobile-piece-pill" data-mode="1">Queen · Tournaments</button>
+      <button type="button" class="mobile-piece-pill" data-mode="2">Bishop · Watch live</button>
+      <button type="button" class="mobile-piece-pill" data-mode="3">Rook · Challenges</button>
+      <button type="button" class="mobile-piece-pill" data-mode="4">King · Profile</button>
+      <button type="button" class="mobile-piece-pill" data-mode="5">Pawn · All features</button>
+    </div>
+
+    <!-- Bottom Practical White Card -->
+    <section class="glass-card" aria-live="polite">
+      <div class="gc-head">
+        <button type="button" class="gc-nav" id="gc-prev" aria-label="Previous piece">&lsaquo;</button>
+        <h2 class="gc-title" id="gc-name">Quick play</h2>
+        <button type="button" class="gc-nav" id="gc-next" aria-label="Next piece">&rsaquo;</button>
+      </div>
+      <p class="gc-info" id="gc-info">A knight's leap to a live Lichess game.</p>
+      <div class="gc-opts" id="gc-opts"></div>
+      <div class="gc-live-strip" id="gc-extra"></div>
+      <div class="gc-actions">
+        <button type="button" class="gc-quick-again" id="gc-again" style="display:none;">Play 3+2 again</button>
+        <button type="button" class="gc-cta" id="gc-go">Open on Lichess</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Edge Pawn Hover Tooltip (#2) -->
+  <div id="pawn-tooltip" class="pawn-tooltip" role="tooltip"></div>
+
+  <!-- Accepted Challenge Banner (3D mode + opponent slide-in scene #5) -->
+  <div id="glass-match-banner" class="glass-match-banner" role="status" aria-live="polite">
+    <div>
+      <strong id="gmb-title">Challenge accepted</strong>
+      <div id="gmb-sub" class="l-meta" style="color:#5a5070;"></div>
+    </div>
+    <a id="gmb-play" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Open game</a>
+    <a id="gmb-spectate" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
+    <button type="button" id="gmb-close" class="l-btn l-btn-sm">Close</button>
+  </div>
+
+  <!-- Slide-over Drawer (Rook Challenges / Permanent Pawn All Features) -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="lobby-drawer" class="lobby-drawer" aria-label="Lobby drawer">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Menu</h2>
+      <button type="button" id="drawer-close" class="l-btn l-btn-sm">Close</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- ===== FLAT 2D BOARD LOBBY (Mode #8 — Fast fallback & toggle) ===== -->
+  <div id="flat-lobby-view">
+    <main class="lobby-wrap">
+      <section class="lobby-top">
+        <div>
+          <h1>Play Lobby</h1>
+          <p>Start a game on Lichess, challenge club members, and spectate active matches.</p>
+        </div>
+        <a href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-lg">
+          Open Lichess
+        </a>
+      </section>
+
+      <div class="lobby-layout">
+        <div>
+          <section class="l-card">
+            <div class="l-card-head">
+              <h2>Quick play on Lichess</h2>
+              <span class="l-meta">No linked account required</span>
+            </div>
+            <div class="pair-grid" id="flat-tc-grid">
+              {% for tc in direct_play.time_controls %}
+              <button type="button"
+                class="pair-tile{% if tc.value == '10+0' %} selected{% endif %}{% if tc.value == '30+0' %} pair-tile-wide{% endif %}"
+                data-tc="{{ tc.value }}"
+                data-friend-url="{{ tc.friend_url }}"
+                data-computer-url="{{ tc.computer_url }}">
+                <span class="pair-time">{{ tc.label }}</span>
+                <span class="pair-cat">{{ tc.category }}</span>
+              </button>
+              {% endfor %}
+            </div>
+            <div class="pair-launch">
+              <div class="l-meta">Selected clock: <strong id="flat-tc-label" style="color:var(--l-text);">10+0</strong></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a id="flat-friend-link" href="https://lichess.org/?time=10&amp;increment=0#friend" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Create invite link</a>
+                <a id="flat-computer-link" href="https://lichess.org/?time=10&amp;increment=0#ai" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Play computer</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="l-card">
+            <div class="l-card-head">
+              <h2>Live games</h2>
+              <span class="l-meta" id="flat-live-count">{{ live_matches|length }} live</span>
+            </div>
+            <div class="row-list" id="flat-live-list"></div>
+          </section>
+
+          <section class="l-card">
+            <div class="l-card-head">
+              <h2>Challenges</h2>
+              <span class="l-meta" id="flat-ch-count">{{ incoming_challenges|length }} incoming</span>
+            </div>
+            <div id="flat-challenges-container"></div>
+          </section>
+
+          <section class="l-card">
+            <div class="l-card-head">
+              <h2>Recently finished</h2>
+              <span class="l-meta" id="flat-recent-count">{{ recent_matches|length }} shown</span>
+            </div>
+            <div class="row-list" id="flat-recent-list"></div>
+          </section>
+        </div>
+
+        <aside>
+          <section class="l-card flat-board-card">
+            <div class="mini-board" id="flat-mini-board" aria-label="Chess starting position"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="l-meta">Games open on lichess.org</span>
+              <a href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Watch TV</a>
+            </div>
+          </section>
+
+          <section class="l-card">
+            <div class="standings-head">
+              <h2>Club standings</h2>
+              <input type="search" id="flat-player-search" class="search-expand" placeholder="Filter players" autocomplete="off">
+            </div>
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th style="width:28px;">#</th>
+                  <th>Player</th>
+                  <th class="col-rating">Rating</th>
+                  <th class="col-action">Action</th>
+                </tr>
+              </thead>
+              <tbody id="flat-lb-body"></tbody>
+            </table>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="flat-footer">
+      <div class="container">
+        <div class="footer-content">
+          <div class="footer-brand">
+            <strong>Chess Club IIITH</strong>
+            <span>International Institute of Information Technology, Hyderabad</span>
+          </div>
+          <div class="footer-links">
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'leaderboard' %}">Leaderboard</a>
+            <a href="{% url 'tournaments' %}">Tournaments</a>
+            <a href="{% url 'profile' %}">Profiles</a>
+          </div>
         </div>
       </div>
-    </div>
-  </header>
+    </footer>
+  </div>
 
-  <main class="lobby-wrap">
-    <!-- Compact editorial header with single primary CTA -->
-    <section class="lobby-top">
-      <div>
-        <h1>Play Lobby</h1>
-        <p>Start a game on Lichess, challenge club members, and spectate active matches. Multiple games can run at once.</p>
-      </div>
-      <a href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-lg">
-        Open Lichess
-      </a>
-    </section>
-
-    <div id="accepted-banner" class="accepted-banner" role="status" aria-live="polite">
-      <div>
-        <strong id="accepted-banner-title">Challenge accepted</strong>
-        <div id="accepted-banner-sub" class="l-meta" style="color:inherit;margin-top:4px;"></div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a id="accepted-play-link" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Open game</a>
-        <a id="accepted-spectate-link" href="https://lichess.org/" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
-      </div>
-    </div>
-
-    <div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite">
-      <span id="lobby-toast-text"></span>
-      <button type="button" id="lobby-toast-close" class="l-btn l-btn-sm">Dismiss</button>
-    </div>
-
-    <div class="lobby-layout">
-      <!-- Left Column: Quick Pairing Matrix + Tabbed Lobby Panels -->
-      <div>
-        {% if user.is_authenticated %}
-        <section class="l-card" id="my-matches-section" {% if not my_active_matches %}style="display:none;"{% endif %}>
-          <div class="l-card-head">
-            <h2>Your active games</h2>
-            <span class="l-meta" id="my-active-count">{{ my_active_matches|length }} ongoing</span>
-          </div>
-          <div class="row-list" id="my-active-list">
-            {% for m in my_active_matches %}
-            <div class="item-row">
-              <div>
-                <div class="item-title">
-                  <span>vs {{ m.opponent_name }}</span>
-                  <span class="chip">{{ m.color }}</span>
-                </div>
-                <div class="item-sub">{{ m.time_control }}{% if m.opponent_rating %} · rating {{ m.opponent_rating }}{% endif %}</div>
-              </div>
-              <div class="item-actions">
-                <a href="{{ m.play_url }}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Play</a>
-                {% if m.spectate_url %}
-                <a href="{{ m.spectate_url }}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
-                {% endif %}
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-        </section>
-        {% endif %}
-
-        <!-- Quick Pairing Grid (Lichess-inspired 3x3 + Classical bar) -->
-        <section class="l-card">
-          <div class="l-card-head">
-            <h2>Quick play on Lichess</h2>
-            <span class="l-meta">No linked account required</span>
-          </div>
-
-          <div class="cat-bar" role="group" aria-label="Filter time controls">
-            <div class="cat-glide" id="cat-glide"></div>
-            <button type="button" class="cat-btn active" data-cat="All">All</button>
-            <button type="button" class="cat-btn" data-cat="Bullet">Bullet</button>
-            <button type="button" class="cat-btn" data-cat="Blitz">Blitz</button>
-            <button type="button" class="cat-btn" data-cat="Rapid">Rapid</button>
-            <button type="button" class="cat-btn" data-cat="Classical">Classical</button>
-          </div>
-
-          <div class="pair-grid" id="tc-grid">
-            {% for tc in direct_play.time_controls %}
-            <button type="button"
-              class="pair-tile{% if tc.value == '10+0' %} selected{% endif %}{% if tc.value == '30+0' %} pair-tile-wide{% endif %}"
-              data-tc="{{ tc.value }}"
-              data-category="{{ tc.category }}"
-              data-friend-url="{{ tc.friend_url }}"
-              data-computer-url="{{ tc.computer_url }}">
-              <span class="pair-time">{{ tc.label }}</span>
-              <span class="pair-cat">{{ tc.category }}</span>
-            </button>
-            {% endfor %}
-          </div>
-
-          <div class="pair-launch">
-            <div class="pair-launch-info">
-              Selected clock: <strong id="selected-tc-label">10+0</strong>
-            </div>
-            <div class="pair-launch-btns">
-              <a id="launch-friend-link" href="https://lichess.org/?time=10&amp;increment=0#friend" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">
-                Create invite link
-              </a>
-              <a id="launch-computer-link" href="https://lichess.org/?time=10&amp;increment=0#ai" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">
-                Play computer
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <!-- Tabbed Content Card -->
-        <section class="l-card">
-          <div class="tabs-bar">
-            <div class="tabs-group" role="tablist" aria-label="Lobby sections">
-              <button type="button" class="l-tab active" role="tab" aria-selected="true" data-tab="matches">
-                Live games
-                <span class="l-tab-count" id="tab-live-count">{{ counts.live }}</span>
-              </button>
-              <button type="button" class="l-tab" role="tab" aria-selected="false" data-tab="challenges">
-                Challenges
-                <span class="l-tab-count" id="tab-challenge-count">{{ incoming_challenges|length }}</span>
-              </button>
-              <button type="button" class="l-tab" role="tab" aria-selected="false" data-tab="recent">
-                Recent
-                <span class="l-tab-count" id="tab-recent-count">{{ recent_matches|length }}</span>
-              </button>
-              <button type="button" class="l-tab" role="tab" aria-selected="false" data-tab="modes">
-                More modes
-              </button>
-              <div class="tab-glide" id="tab-glide"></div>
-            </div>
-            <button type="button" id="refresh-lobby-btn" class="l-btn l-btn-sm">Refresh</button>
-          </div>
-
-          <!-- Live Games -->
-          <div class="tab-panel active" id="panel-matches" role="tabpanel">
-            <div id="live-matches-list" class="row-list">
-              {% for m in live_matches %}
-              <div class="item-row">
-                <div>
-                  <div class="item-title">{{ m.white_name }} vs {{ m.black_name }}</div>
-                  <div class="item-sub">{{ m.time_control }}{% if m.white_rating and m.black_rating %} · {{ m.white_rating }} vs {{ m.black_rating }}{% endif %}</div>
-                </div>
-                <div class="item-actions">
-                  {% if m.spectate_url %}
-                  <a href="{{ m.spectate_url }}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>
-                  {% endif %}
-                </div>
-              </div>
-              {% empty %}
-              <div class="empty-copy">No live club matches right now. Challenge someone from Club standings to start one.</div>
-              {% endfor %}
-            </div>
-          </div>
-
-          <!-- Challenges -->
-          <div class="tab-panel" id="panel-challenges" role="tabpanel">
-            {% if user.is_authenticated %}
-            <div class="l-card-head" style="margin-bottom:8px;">
-              <h2 style="font-size:0.9375rem;">Incoming</h2>
-              <span class="l-meta" id="incoming-count-meta">{{ incoming_challenges|length }} pending</span>
-            </div>
-            <div id="incoming-challenges-list" class="row-list" style="margin-bottom:20px;">
-              {% for c in incoming_challenges %}
-              <div class="item-row" data-challenge-id="{{ c.id }}">
-                <div>
-                  <div class="item-title">{{ c.display_name }}</div>
-                  <div class="item-sub">{{ c.time_control }} · rating {{ c.rating }}</div>
-                </div>
-                <div class="item-actions">
-                  <button type="button" class="l-btn l-btn-primary l-btn-sm btn-progress accept-challenge-btn" data-challenge-id="{{ c.id }}">Accept</button>
-                  <button type="button" class="hold-btn decline-challenge-btn" data-challenge-id="{{ c.id }}" title="Hold to decline">
-                    <span class="hold-btn-fill"></span>
-                    <span class="hold-btn-label">Hold to decline</span>
-                  </button>
-                </div>
-              </div>
-              {% empty %}
-              <div class="empty-copy">No incoming challenges right now.</div>
-              {% endfor %}
-            </div>
-
-            <div class="l-card-head" style="margin-bottom:8px;">
-              <h2 style="font-size:0.9375rem;">Sent</h2>
-              <span class="l-meta" id="outgoing-count-meta">{{ outgoing_challenges|length }} pending</span>
-            </div>
-            <div id="outgoing-challenges-list" class="row-list">
-              {% for c in outgoing_challenges %}
-              <div class="item-row" data-challenge-id="{{ c.id }}">
-                <div>
-                  <div class="item-title">To {{ c.display_name }}</div>
-                  <div class="item-sub">{{ c.time_control }} · rating {{ c.rating }}</div>
-                </div>
-                <div class="item-actions">
-                  <button type="button" class="hold-btn cancel-challenge-btn" data-challenge-id="{{ c.id }}" title="Hold to cancel">
-                    <span class="hold-btn-fill"></span>
-                    <span class="hold-btn-label">Hold to cancel</span>
-                  </button>
-                </div>
-              </div>
-              {% empty %}
-              <div class="empty-copy">No sent challenges waiting for a response.</div>
-              {% endfor %}
-            </div>
-
-            {% if my_color_stats %}
-            <div class="balance-strip">
-              <div class="balance-cell">
-                <span class="balance-k">Games counted</span>
-                <span class="balance-v" id="cb-total">{{ my_color_stats.total_games }}</span>
-              </div>
-              <div class="balance-cell">
-                <span class="balance-k">White played / won</span>
-                <span class="balance-v" id="cb-white">{{ my_color_stats.white_games }} / {{ my_color_stats.white_wins }}</span>
-              </div>
-              <div class="balance-cell">
-                <span class="balance-k">Black played / won</span>
-                <span class="balance-v" id="cb-black">{{ my_color_stats.black_games }} / {{ my_color_stats.black_wins }}</span>
-              </div>
-            </div>
-            {% endif %}
-            {% else %}
-            <div class="empty-copy">
-              <p style="margin:0 0 12px 0;">Sign in to send or accept club challenges. Colors are assigned automatically based on game history.</p>
-              <a href="{% url 'login' %}" class="l-btn l-btn-primary l-btn-sm">Sign in</a>
-            </div>
-            {% endif %}
-          </div>
-
-          <!-- Recent -->
-          <div class="tab-panel" id="panel-recent" role="tabpanel">
-            <div id="recent-matches-list" class="row-list">
-              {% for m in recent_matches %}
-              <div class="item-row">
-                <div>
-                  <div class="item-title">{{ m.white_name }} vs {{ m.black_name }}</div>
-                  <div class="item-sub">{{ m.time_control }}</div>
-                </div>
-                <div class="item-actions">
-                  <span class="chip">{{ m.result }}</span>
-                  {% if m.spectate_url %}
-                  <a href="{{ m.spectate_url }}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Game</a>
-                  {% endif %}
-                </div>
-              </div>
-              {% empty %}
-              <div class="empty-copy">No completed matches recorded yet.</div>
-              {% endfor %}
-            </div>
-          </div>
-
-          <!-- More Modes -->
-          <div class="tab-panel" id="panel-modes" role="tabpanel">
-            <div class="modes-grid">
-              {% for mode in direct_play.modes %}
-              <a href="{{ mode.url }}" target="_blank" rel="noopener noreferrer" class="mode-tile">
-                <strong>{{ mode.title }}</strong>
-                <span>{{ mode.description }}</span>
-              </a>
-              {% endfor %}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Right Sidebar: Authentic Mini Chessboard + Club Standings -->
-      <aside>
-        <section class="l-card board-card">
-          <div class="mini-board" id="mini-board" aria-label="Chess starting position"></div>
-          <div class="board-footer">
-            <span class="board-caption">Games open on lichess.org</span>
-            <a href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Watch TV</a>
-          </div>
-        </section>
-
-        <section class="l-card">
-          <div class="standings-head">
-            <h2>Club standings</h2>
-            <div class="search-expand-wrap">
-              <input type="search" id="player-search" class="search-expand" placeholder="Filter players" aria-label="Filter club players" autocomplete="off">
-            </div>
-          </div>
-
-          <table class="lb-table">
-            <thead>
-              <tr>
-                <th style="width:28px;">#</th>
-                <th>Player</th>
-                <th class="col-rating">Rating</th>
-                <th class="col-action">Action</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboard-body">
-              {% for p in leaderboard %}
-              <tr data-search="{{ p.display_name|lower }} {{ p.username|lower }}">
-                <td class="lb-rank">{{ p.rank }}</td>
-                <td>
-                  <a href="{% url 'user_profile' p.username %}" class="lb-name">{{ p.display_name }}</a>
-                  <span class="lb-handle">@{{ p.username }}</span>
-                </td>
-                <td class="col-rating">{{ p.rating }}</td>
-                <td class="col-action">
-                  {% if user.is_authenticated and p.username != user.username %}
-                  <button type="button"
-                    class="l-btn l-btn-sm open-challenge-menu"
-                    data-username="{{ p.username }}"
-                    data-display-name="{{ p.display_name }}">
-                    Challenge
-                  </button>
-                  {% elif user.is_authenticated %}
-                  <span class="l-meta">You</span>
-                  {% else %}
-                  <a href="{% url 'login' %}" class="l-btn l-btn-sm">Sign in</a>
-                  {% endif %}
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="4" class="empty-copy">No players listed yet.</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-
-          <div class="standings-foot">
-            <span class="l-meta" id="lb-count">{{ leaderboard|length }} players</span>
-            <a href="{% url 'leaderboard' %}">Full leaderboard</a>
-          </div>
-        </section>
-      </aside>
-    </div>
-  </main>
-
-  <!-- Origin-aware challenge popover (#7) -->
+  <!-- Origin-aware challenge popover -->
   <div id="challenge-popover" class="challenge-popover" role="dialog" aria-label="Choose challenge time control">
-    <div class="popover-title" id="popover-player-name">Challenge player</div>
-    <div class="popover-sub" id="popover-player-handle">Select clock</div>
+    <div style="font-weight:600;font-size:0.875rem;" id="popover-player-name">Challenge player</div>
+    <div class="l-meta" id="popover-player-handle">Select clock</div>
     <div class="popover-grid">
       <button type="button" class="popover-tc-btn" data-tc="3+2">3 + 2</button>
       <button type="button" class="popover-tc-btn" data-tc="5+3">5 + 3</button>
@@ -1433,66 +1429,103 @@
     <button type="button" class="l-btn l-btn-sm" id="popover-close-btn" style="width:100%;">Cancel</button>
   </div>
 
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-brand">
-          <strong>Chess Club IIITH</strong>
-          <span>International Institute of Information Technology, Hyderabad</span>
-        </div>
-        <div class="footer-links">
-          <a href="{% url 'home' %}">Home</a>
-          <a href="{% url 'leaderboard' %}">Leaderboard</a>
-          <a href="{% url 'tournaments' %}">Tournaments</a>
-          <a href="{% url 'profile' %}">Profiles</a>
-          <a href="mailto:chessclub@students.iiit.ac.in">Contact</a>
-        </div>
-      </div>
-    </div>
-  </footer>
+  <!-- Global toast -->
+  <div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite">
+    <span id="lobby-toast-text"></span>
+    <button type="button" id="lobby-toast-close" class="l-btn l-btn-sm" style="background:#fff;color:#1b1030;">Dismiss</button>
+  </div>
+
+  <!-- Embedded initial state JSON -->
+  {{ live_matches|json_script:"init-live-matches" }}
+  {{ recent_matches|json_script:"init-recent-matches" }}
+  {{ leaderboard|json_script:"init-leaderboard" }}
+  {{ incoming_challenges|json_script:"init-incoming" }}
+  {{ outgoing_challenges|json_script:"init-outgoing" }}
+  {{ my_active_matches|json_script:"init-my-active" }}
+  {{ my_color_stats|json_script:"init-color-stats" }}
 
   <script type="module" src="{% static 'js/main.js' %}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="{% static 'js/lobby-glass.js' %}"></script>
   <script>
     (function () {
       const IS_AUTH = {{ user.is_authenticated|yesno:"true,false" }};
+      const CURRENT_USER = "{{ user.username|default:''|escapejs }}";
       const PIECE_BASE = "{% static 'matchpieces/' %}";
+      const URLS = {
+        home: "{% url 'home' %}",
+        leaderboard: "{% url 'leaderboard' %}",
+        tournaments: "{% url 'tournaments' %}",
+        newsletters: "{% url 'newsletters' %}",
+        profiles: "{% url 'profile' %}",
+        login: "{% url 'login' %}",
+        myProfile: {% if user.is_authenticated %}"{% url 'user_profile' user.username %}"{% else %}"{% url 'login' %}"{% endif %},
+      };
 
-      /* Render starting chess position using repository's real SVG pieces */
-      const boardEl = document.getElementById('mini-board');
-      if (boardEl) {
-        const ranks = [
-          ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
-          ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
-          [null, null, null, null, null, null, null, null],
-          [null, null, null, null, null, null, null, null],
-          [null, null, null, null, null, null, null, null],
-          [null, null, null, null, null, null, null, null],
-          ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
-          ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR'],
-        ];
-        const frag = document.createDocumentFragment();
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            const sq = document.createElement('div');
-            sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-            const piece = ranks[r][c];
-            if (piece) {
-              const img = document.createElement('img');
-              img.src = PIECE_BASE + piece + '.svg';
-              img.alt = '';
-              img.loading = 'lazy';
-              sq.appendChild(img);
-            }
-            frag.appendChild(sq);
-          }
-        }
-        boardEl.appendChild(frag);
-      }
+      const parseJSON = id => {
+        try { return JSON.parse(document.getElementById(id)?.textContent || 'null'); } catch { return null; }
+      };
 
-      function getCsrf() {
-        const match = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='));
-        return match ? match.split('=')[1] : '';
-      }
+      const state = {
+        live: parseJSON('init-live-matches') || [],
+        recent: parseJSON('init-recent-matches') || [],
+        leaderboard: parseJSON('init-leaderboard') || [],
+        incoming: parseJSON('init-incoming') || [],
+        outgoing: parseJSON('init-outgoing') || [],
+        myActive: parseJSON('init-my-active') || [],
+        colorStats: parseJSON('init-color-stats') || null,
+        sel: 0,
+        pick: 1,
+        searching: false,
+        lastClock: localStorage.getItem('chess-club-last-clock') || '3+2',
+        viewMode: localStorage.getItem('chess-club-lobby-mode') || 'glass',
+      };
+
+      const TC_OPTIONS = ['1+0', '3+2', '5+0', '10+0', '15+10'];
+      const MODES = [
+        {
+          name: 'Quick play',
+          tag: 'Quick play',
+          info: 'A knight’s leap to a live Lichess game.',
+          opts: TC_OPTIONS,
+          cta: 'Open on Lichess',
+        },
+        {
+          name: 'Tournaments',
+          tag: 'Tournaments',
+          info: 'The queen’s arena. Club Swiss and round-robin events.',
+          opts: ['Upcoming events', 'Standings'],
+          cta: 'Open tournaments',
+        },
+        {
+          name: 'Watch live',
+          tag: 'Watch live',
+          info: 'Follow active games along the diagonal.',
+          opts: ['Club games', 'Lichess TV'],
+          cta: 'Watch live',
+        },
+        {
+          name: 'Club challenges',
+          tag: 'Challenges',
+          info: 'Challenge club members and run multiple games at once.',
+          opts: ['Standings', 'Incoming & sent'],
+          cta: 'Open challenges',
+        },
+        {
+          name: 'Your profile',
+          tag: IS_AUTH ? 'Profile' : 'Sign in',
+          info: IS_AUTH ? 'Active games, club stats, and color balance.' : 'Sign in to track games and challenge members.',
+          opts: IS_AUTH ? ['Active games', 'Profile page'] : ['Sign in'],
+          cta: IS_AUTH ? 'Open profile' : 'Sign in',
+        },
+        {
+          name: 'All features',
+          tag: 'All features',
+          info: 'Puzzles, analysis, computer play, leaderboard, and site links.',
+          opts: ['Open menu'],
+          cta: 'Open all features',
+        },
+      ];
 
       function esc(str) {
         const d = document.createElement('div');
@@ -1500,170 +1533,420 @@
         return d.innerHTML;
       }
 
-      function showToast(text, kind) {
-        const toast = document.getElementById('lobby-toast');
+      function getCsrf() {
+        const m = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='));
+        return m ? m.split('=')[1] : '';
+      }
+
+      function showToast(text, isError) {
+        const el = document.getElementById('lobby-toast');
         const msg = document.getElementById('lobby-toast-text');
-        if (!toast || !msg) return;
+        if (!el || !msg) return;
         msg.textContent = text;
-        toast.classList.remove('is-error', 'is-success');
-        if (kind === 'error') toast.classList.add('is-error');
-        if (kind === 'success') toast.classList.add('is-success');
-        toast.classList.add('visible');
+        el.classList.toggle('is-error', Boolean(isError));
+        el.classList.add('visible');
       }
 
       document.getElementById('lobby-toast-close')?.addEventListener('click', () => {
         document.getElementById('lobby-toast')?.classList.remove('visible');
       });
 
-      /* Tab glide (#4) */
-      const tabs = Array.from(document.querySelectorAll('.l-tab'));
-      const tabGlide = document.getElementById('tab-glide');
-
-      function positionTabGlide(activeTab) {
-        if (!tabGlide || !activeTab) return;
-        tabGlide.style.width = activeTab.offsetWidth + 'px';
-        tabGlide.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+      function detectIsDark() {
+        const attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'dark') return true;
+        if (attr === 'light') return false;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches;
       }
 
-      function activateTab(tabName) {
-        let activeBtn = null;
-        tabs.forEach(btn => {
-          const isMatch = btn.dataset.tab === tabName;
-          btn.classList.toggle('active', isMatch);
-          btn.setAttribute('aria-selected', String(isMatch));
-          if (isMatch) activeBtn = btn;
+      function lichessFriendUrl(tc) {
+        const [m, i] = String(tc || '10+0').split('+');
+        return `https://lichess.org/?time=${encodeURIComponent(m)}&increment=${encodeURIComponent(i || '0')}#friend`;
+      }
+
+      function lichessComputerUrl(tc) {
+        const [m, i] = String(tc || '10+0').split('+');
+        return `https://lichess.org/?time=${encodeURIComponent(m)}&increment=${encodeURIComponent(i || '0')}#ai`;
+      }
+
+      /* ===== Flat/3D View Mode Toggle (#8) ===== */
+      const modeToggleBtn = document.getElementById('view-mode-toggle');
+      function applyViewMode(mode) {
+        state.viewMode = mode === 'flat' ? 'flat' : 'glass';
+        document.body.classList.toggle('mode-flat', state.viewMode === 'flat');
+        if (modeToggleBtn) modeToggleBtn.textContent = state.viewMode === 'flat' ? '3D Glass' : 'Flat mode';
+        localStorage.setItem('chess-club-lobby-mode', state.viewMode);
+      }
+      applyViewMode(state.viewMode);
+      modeToggleBtn?.addEventListener('click', () => applyViewMode(state.viewMode === 'flat' ? 'glass' : 'flat'));
+
+      /* ===== Floating Tags for 3D Pieces ===== */
+      const tagsContainer = document.getElementById('glass-tags');
+      const tagEls = MODES.map((m, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'glass-tag' + (i === 5 ? ' is-pawn' : '');
+        b.textContent = m.tag;
+        b.onclick = () => selectMode(i);
+        tagsContainer?.appendChild(b);
+        return b;
+      });
+
+      /* ===== Bottom Card Rendering ===== */
+      function renderGlassCard() {
+        const m = MODES[state.sel];
+        document.getElementById('gc-name').textContent = m.name;
+        document.getElementById('gc-info').textContent = m.info;
+        document.getElementById('gc-go').textContent = state.searching ? 'Cancel' : m.cta;
+
+        const againBtn = document.getElementById('gc-again');
+        if (againBtn) {
+          againBtn.style.display = state.sel === 0 ? 'inline-flex' : 'none';
+          againBtn.textContent = `Play ${state.lastClock} again`;
+        }
+
+        const optsEl = document.getElementById('gc-opts');
+        optsEl.replaceChildren(...m.opts.map((label, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'gc-chip';
+          b.textContent = label;
+          b.setAttribute('aria-pressed', String(i === state.pick));
+          b.onclick = () => {
+            state.pick = i;
+            renderGlassCard();
+          };
+          return b;
+        }));
+
+        const extraEl = document.getElementById('gc-extra');
+        extraEl.innerHTML = '';
+        if (state.sel === 2) {
+          // Watch live pills beside Bishop mini-boards
+          const live = state.live.slice(0, 3);
+          if (live.length) {
+            extraEl.innerHTML = live.map(g =>
+              `<a class="gc-live-pill" href="${esc(g.spectate_url || 'https://lichess.org/tv')}" target="_blank" rel="noopener noreferrer">${esc(g.white_name)} vs ${esc(g.black_name)} · ${esc(g.time_control)}</a>`
+            ).join('');
+          } else {
+            extraEl.innerHTML = `<a class="gc-live-pill" href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer">No club games live — watch Lichess TV</a>`;
+          }
+        } else if (state.sel === 4 && IS_AUTH && state.colorStats) {
+          extraEl.innerHTML = `<span class="gc-live-pill">White: ${state.colorStats.white_games} (${state.colorStats.white_wins}W)</span><span class="gc-live-pill">Black: ${state.colorStats.black_games} (${state.colorStats.black_wins}W)</span><span class="gc-live-pill">Active: ${state.myActive.length}</span>`;
+        }
+
+        document.querySelectorAll('.mobile-piece-pill').forEach(p => {
+          p.classList.toggle('active', Number(p.dataset.mode) === state.sel);
         });
-        document.querySelectorAll('.tab-panel').forEach(panel => {
-          panel.classList.toggle('active', panel.id === `panel-${tabName}`);
-        });
-        positionTabGlide(activeBtn);
       }
 
-      tabs.forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+      let glassCtrl = null;
 
-      /* Category glide (#4 + #1 subtle squash) */
-      const catBtns = Array.from(document.querySelectorAll('.cat-btn'));
-      const catGlide = document.getElementById('cat-glide');
-
-      function positionCatGlide(btn) {
-        if (!catGlide || !btn) return;
-        catGlide.style.width = btn.offsetWidth + 'px';
-        catGlide.style.transform = `translateX(${btn.offsetLeft}px)`;
+      function selectMode(idx) {
+        state.sel = ((idx % 6) + 6) % 6;
+        state.pick = state.sel === 0 ? Math.max(0, TC_OPTIONS.indexOf(state.lastClock)) : 0;
+        state.searching = false;
+        if (glassCtrl) {
+          glassCtrl.setSearching(false);
+          glassCtrl.selectMode(state.sel);
+        }
+        renderGlassCard();
       }
 
-      catBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cat = btn.dataset.cat;
-          catBtns.forEach(b => b.classList.toggle('active', b === btn));
-          positionCatGlide(btn);
-          document.querySelectorAll('#tc-grid .pair-tile').forEach(card => {
-            const show = cat === 'All' || card.dataset.category === cat;
-            card.classList.toggle('hidden-by-filter', !show);
-            card.classList.toggle('pair-tile-wide', cat === 'All' && card.dataset.tc === '30+0');
+      document.getElementById('gc-prev')?.addEventListener('click', () => selectMode(state.sel < 5 ? (state.sel + 4) % 5 : 4));
+      document.getElementById('gc-next')?.addEventListener('click', () => selectMode(state.sel < 5 ? (state.sel + 1) % 5 : 0));
+      document.querySelectorAll('.mobile-piece-pill').forEach(p => {
+        p.addEventListener('click', () => selectMode(Number(p.dataset.mode)));
+      });
+
+      document.getElementById('gc-again')?.addEventListener('click', () => {
+        launchQuickPlay(state.lastClock);
+      });
+
+      function launchQuickPlay(tc) {
+        state.lastClock = tc;
+        localStorage.setItem('chess-club-last-clock', tc);
+        state.searching = true;
+        if (glassCtrl) glassCtrl.setSearching(true);
+        document.getElementById('gc-info').textContent = `Opening Lichess ${tc} invite...`;
+        document.getElementById('gc-go').textContent = 'Cancel';
+        setTimeout(() => {
+          window.open(lichessFriendUrl(tc), '_blank', 'noopener,noreferrer');
+          state.searching = false;
+          if (glassCtrl) glassCtrl.setSearching(false);
+          renderGlassCard();
+        }, 650);
+      }
+
+      document.getElementById('gc-go')?.addEventListener('click', () => {
+        if (state.searching) {
+          state.searching = false;
+          if (glassCtrl) glassCtrl.setSearching(false);
+          renderGlassCard();
+          return;
+        }
+        if (state.sel === 0) {
+          launchQuickPlay(TC_OPTIONS[state.pick] || '10+0');
+        } else if (state.sel === 1) {
+          window.location.href = state.pick === 1 ? URLS.leaderboard : URLS.tournaments;
+        } else if (state.sel === 2) {
+          const url = state.pick === 0 && state.live[0]?.spectate_url ? state.live[0].spectate_url : 'https://lichess.org/tv';
+          window.open(url, '_blank', 'noopener,noreferrer');
+        } else if (state.sel === 3) {
+          openDrawer('challenges');
+        } else if (state.sel === 4) {
+          if (!IS_AUTH) window.location.href = URLS.login;
+          else if (state.pick === 0 && state.myActive.length) openDrawer('active');
+          else window.location.href = URLS.myProfile;
+        } else if (state.sel === 5) {
+          openDrawer('pawn');
+        }
+      });
+
+      /* Keyboard shortcuts 1–6 and Left/Right arrows (#1) */
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'Escape') {
+          closeDrawer();
+          closePopover();
+          return;
+        }
+        if (e.key >= '1' && e.key <= '6') {
+          selectMode(Number(e.key) - 1);
+        } else if (e.key === 'ArrowLeft') {
+          selectMode(state.sel < 5 ? (state.sel + 4) % 5 : 4);
+        } else if (e.key === 'ArrowRight') {
+          selectMode(state.sel < 5 ? (state.sel + 1) % 5 : 0);
+        }
+      });
+
+      /* ===== Slide-over Drawer (Rook Challenges / Pawn All Features / Active Games) ===== */
+      const drawer = document.getElementById('lobby-drawer');
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      const drawerTitle = document.getElementById('drawer-title');
+      const drawerBody = document.getElementById('drawer-body');
+
+      function closeDrawer() {
+        drawer?.classList.remove('open');
+        drawerBackdrop?.classList.remove('open');
+      }
+
+      document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
+      drawerBackdrop?.addEventListener('click', closeDrawer);
+
+      function renderChallengesHtml() {
+        if (!IS_AUTH) {
+          return `<div class="empty-copy"><p>Sign in to send or accept club challenges. Colors are balanced automatically from your White/Black history.</p><a href="${URLS.login}" class="l-btn l-btn-primary l-btn-sm">Sign in</a></div>`;
+        }
+        const incHtml = state.incoming.length
+          ? state.incoming.map(c => `
+            <div class="item-row">
+              <div><div class="item-title">${esc(c.display_name)}</div><div class="item-sub">${esc(c.time_control)} · rating ${esc(c.rating)}</div></div>
+              <div class="item-actions">
+                <button type="button" class="l-btn l-btn-primary l-btn-sm accept-ch-btn" data-id="${esc(c.id)}">Accept</button>
+                <button type="button" class="hold-btn decline-ch-btn" data-id="${esc(c.id)}"><span class="hold-btn-fill"></span><span class="hold-btn-label">Hold decline</span></button>
+              </div>
+            </div>`).join('')
+          : '<div class="empty-copy">No incoming challenges.</div>';
+
+        const outHtml = state.outgoing.length
+          ? state.outgoing.map(c => `
+            <div class="item-row">
+              <div><div class="item-title">To ${esc(c.display_name)}</div><div class="item-sub">${esc(c.time_control)} · rating ${esc(c.rating)}</div></div>
+              <div class="item-actions">
+                <button type="button" class="hold-btn cancel-ch-btn" data-id="${esc(c.id)}"><span class="hold-btn-fill"></span><span class="hold-btn-label">Hold cancel</span></button>
+              </div>
+            </div>`).join('')
+          : '<div class="empty-copy">No sent challenges pending.</div>';
+
+        return `<div class="drawer-section-title">Incoming (${state.incoming.length})</div><div class="row-list">${incHtml}</div><div class="drawer-section-title">Sent (${state.outgoing.length})</div><div class="row-list">${outHtml}</div>`;
+      }
+
+      function renderStandingsRowsHtml() {
+        if (!state.leaderboard.length) return '<tr><td colspan="4" class="empty-copy">No players listed yet.</td></tr>';
+        return state.leaderboard.map(p => `
+          <tr data-search="${esc((p.display_name + ' ' + p.username).toLowerCase())}">
+            <td class="l-meta">${esc(p.rank)}</td>
+            <td><a href="/profile/${encodeURIComponent(p.username)}/" class="lb-name">${esc(p.display_name)}</a><span class="lb-handle">@${esc(p.username)}</span></td>
+            <td class="col-rating">${esc(p.rating)}</td>
+            <td class="col-action">
+              ${IS_AUTH && p.username !== CURRENT_USER
+                ? `<button type="button" class="l-btn l-btn-sm open-challenge-menu" data-username="${esc(p.username)}" data-display-name="${esc(p.display_name)}">Challenge</button>`
+                : IS_AUTH ? '<span class="l-meta">You</span>' : `<a href="${URLS.login}" class="l-btn l-btn-sm">Sign in</a>`}
+            </td>
+          </tr>`).join('');
+      }
+
+      function openDrawer(kind) {
+        if (kind === 'pawn') {
+          drawerTitle.textContent = 'All features';
+          drawerBody.innerHTML = `
+            <div class="drawer-section-title">Lichess tools</div>
+            <div class="pawn-menu-grid">
+              <a class="pawn-menu-tile" href="${lichessFriendUrl(state.lastClock)}" target="_blank" rel="noopener noreferrer"><strong>Play a friend</strong><span>Create private invite</span></a>
+              <a class="pawn-menu-tile" href="${lichessComputerUrl(state.lastClock)}" target="_blank" rel="noopener noreferrer"><strong>Play computer</strong><span>Practice vs Stockfish</span></a>
+              <a class="pawn-menu-tile" href="https://lichess.org/training" target="_blank" rel="noopener noreferrer"><strong>Puzzles</strong><span>Daily tactical training</span></a>
+              <a class="pawn-menu-tile" href="https://lichess.org/analysis" target="_blank" rel="noopener noreferrer"><strong>Analysis board</strong><span>Review PGN &amp; lines</span></a>
+              <a class="pawn-menu-tile" href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer"><strong>Lichess TV</strong><span>Featured top games</span></a>
+              <a class="pawn-menu-tile" href="https://lichess.org/" target="_blank" rel="noopener noreferrer"><strong>Quick pairing</strong><span>Open Lichess pool</span></a>
+            </div>
+            <div class="drawer-section-title">Chess Club IIITH</div>
+            <div class="pawn-menu-grid">
+              <a class="pawn-menu-tile" href="${URLS.leaderboard}"><strong>Leaderboard</strong><span>Campus ELO rankings</span></a>
+              <a class="pawn-menu-tile" href="${URLS.tournaments}"><strong>Tournaments</strong><span>Swiss &amp; round-robin</span></a>
+              <a class="pawn-menu-tile" href="${URLS.profiles}"><strong>Member profiles</strong><span>Browse club players</span></a>
+              <a class="pawn-menu-tile" href="${URLS.newsletters}"><strong>Newsletters</strong><span>Club updates &amp; recaps</span></a>
+              <button type="button" class="pawn-menu-tile" id="pawn-toggle-flat"><strong>${state.viewMode === 'flat' ? 'Switch to 3D Glass' : 'Switch to Flat mode'}</strong><span>Lightweight 2D view</span></button>
+              <a class="pawn-menu-tile" href="${URLS.home}"><strong>Main site home</strong><span>Back to homepage</span></a>
+            </div>`;
+          document.getElementById('pawn-toggle-flat')?.addEventListener('click', () => {
+            applyViewMode(state.viewMode === 'flat' ? 'glass' : 'flat');
+            closeDrawer();
           });
-        });
-      });
+        } else if (kind === 'active') {
+          drawerTitle.textContent = 'Your active games';
+          drawerBody.innerHTML = state.myActive.length
+            ? `<div class="row-list">${state.myActive.map(m => `
+              <div class="item-row">
+                <div><div class="item-title">vs ${esc(m.opponent_name)} <span class="chip">${esc(m.color)}</span></div><div class="item-sub">${esc(m.time_control)}</div></div>
+                <div class="item-actions">
+                  <a href="${esc(m.play_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Play</a>
+                  ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}
+                </div>
+              </div>`).join('')}</div>`
+            : '<div class="empty-copy">No active games right now.</div>';
+        } else {
+          drawerTitle.textContent = 'Club challenges & standings';
+          drawerBody.innerHTML = `
+            ${renderChallengesHtml()}
+            <div class="drawer-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Challenge a player</span>
+              <input type="search" id="drawer-search" class="search-expand" placeholder="Filter players" autocomplete="off">
+            </div>
+            <table class="lb-table">
+              <thead><tr><th style="width:28px;">#</th><th>Player</th><th class="col-rating">Rating</th><th class="col-action">Action</th></tr></thead>
+              <tbody id="drawer-lb-body">${renderStandingsRowsHtml()}</tbody>
+            </table>`;
+          document.getElementById('drawer-search')?.addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('#drawer-lb-body tr[data-search]').forEach(r => {
+              r.classList.toggle('hidden-row', Boolean(q) && !r.dataset.search.includes(q));
+            });
+          });
+          wireChallengeActions(drawerBody);
+        }
+        drawer?.classList.add('open');
+        drawerBackdrop?.classList.add('open');
+      }
 
-      window.addEventListener('resize', () => {
-        positionTabGlide(document.querySelector('.l-tab.active'));
-        positionCatGlide(document.querySelector('.cat-btn.active'));
-      });
-      requestAnimationFrame(() => {
-        positionTabGlide(document.querySelector('.l-tab.active'));
-        positionCatGlide(document.querySelector('.cat-btn.active'));
-      });
+      /* ===== Flat Mode Rendering ===== */
+      function renderFlatView() {
+        const boardEl = document.getElementById('flat-mini-board');
+        if (boardEl && !boardEl.children.length) {
+          const ranks = [
+            ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+            ['bP','bP','bP','bP','bP','bP','bP','bP'],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            ['wP','wP','wP','wP','wP','wP','wP','wP'],
+            ['wR','wN','wB','wQ','wK','wB','wN','wR'],
+          ];
+          ranks.forEach((row, r) => row.forEach((p, c) => {
+            const sq = document.createElement('div');
+            sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+            if (p) {
+              const img = document.createElement('img');
+              img.src = PIECE_BASE + p + '.svg';
+              img.alt = '';
+              sq.appendChild(img);
+            }
+            boardEl.appendChild(sq);
+          }));
+        }
 
-      document.querySelectorAll('#tc-grid .pair-tile').forEach(card => {
+        const liveList = document.getElementById('flat-live-list');
+        if (liveList) {
+          document.getElementById('flat-live-count').textContent = `${state.live.length} live`;
+          liveList.innerHTML = state.live.length
+            ? state.live.map(m => `<div class="item-row"><div><div class="item-title">${esc(m.white_name)} vs ${esc(m.black_name)}</div><div class="item-sub">${esc(m.time_control)}</div></div>${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}</div>`).join('')
+            : '<div class="empty-copy">No live club matches right now.</div>';
+        }
+
+        const recentList = document.getElementById('flat-recent-list');
+        if (recentList) {
+          document.getElementById('flat-recent-count').textContent = `${state.recent.length} shown`;
+          recentList.innerHTML = state.recent.length
+            ? state.recent.map(m => `<div class="item-row"><div><div class="item-title">${esc(m.white_name)} vs ${esc(m.black_name)}</div><div class="item-sub">${esc(m.time_control)}</div></div><div class="item-actions"><span class="chip">${esc(m.result)}</span>${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Game</a>` : ''}</div></div>`).join('')
+            : '<div class="empty-copy">No completed matches yet.</div>';
+        }
+
+        const chBox = document.getElementById('flat-challenges-container');
+        if (chBox) {
+          document.getElementById('flat-ch-count').textContent = `${state.incoming.length} incoming`;
+          chBox.innerHTML = renderChallengesHtml();
+          wireChallengeActions(chBox);
+        }
+
+        const lbBody = document.getElementById('flat-lb-body');
+        if (lbBody) lbBody.innerHTML = renderStandingsRowsHtml();
+      }
+
+      document.querySelectorAll('#flat-tc-grid .pair-tile').forEach(card => {
         card.addEventListener('click', () => {
-          document.querySelectorAll('#tc-grid .pair-tile').forEach(c => c.classList.remove('selected'));
+          document.querySelectorAll('#flat-tc-grid .pair-tile').forEach(c => c.classList.remove('selected'));
           card.classList.add('selected');
-          document.getElementById('selected-tc-label').textContent = card.dataset.tc;
-          document.getElementById('launch-friend-link').href = card.dataset.friendUrl;
-          document.getElementById('launch-computer-link').href = card.dataset.computerUrl;
+          document.getElementById('flat-tc-label').textContent = card.dataset.tc;
+          document.getElementById('flat-friend-link').href = card.dataset.friendUrl;
+          document.getElementById('flat-computer-link').href = card.dataset.computerUrl;
         });
       });
 
-      /* Search expand (#8) */
-      const searchInput = document.getElementById('player-search');
-      searchInput?.addEventListener('input', () => {
-        const q = searchInput.value.trim().toLowerCase();
-        let visible = 0;
-        document.querySelectorAll('#leaderboard-body tr[data-search]').forEach(row => {
-          const match = !q || row.dataset.search.includes(q);
-          row.classList.toggle('hidden-row', !match);
-          if (match) visible += 1;
+      document.getElementById('flat-player-search')?.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#flat-lb-body tr[data-search]').forEach(r => {
+          r.classList.toggle('hidden-row', Boolean(q) && !r.dataset.search.includes(q));
         });
-        const countEl = document.getElementById('lb-count');
-        if (countEl) countEl.textContent = `${visible} player${visible === 1 ? '' : 's'}`;
       });
 
-      /* Origin-aware challenge popover (#7) */
+      /* ===== Challenge Popover & Hold-to-Confirm ===== */
       const popover = document.getElementById('challenge-popover');
-      let popoverTargetUsername = null;
-      let popoverTargetDisplay = null;
-      let popoverTriggerBtn = null;
+      let popUser = null;
+      let popBtn = null;
 
       function closePopover() {
         popover?.classList.remove('open');
-        popoverTargetUsername = null;
-        popoverTargetDisplay = null;
-        popoverTriggerBtn = null;
-      }
-
-      function openPopoverFor(btn) {
-        if (!popover) return;
-        const rect = btn.getBoundingClientRect();
-        popoverTargetUsername = btn.dataset.username;
-        popoverTargetDisplay = btn.dataset.displayName || btn.dataset.username;
-        popoverTriggerBtn = btn;
-
-        document.getElementById('popover-player-name').textContent = `Challenge ${popoverTargetDisplay}`;
-        document.getElementById('popover-player-handle').textContent = `@${popoverTargetUsername} · select clock`;
-
-        const popWidth = 248;
-        const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
-        const top = Math.min(window.innerHeight - 220, rect.bottom + 8);
-        popover.style.left = `${left}px`;
-        popover.style.top = `${top}px`;
-        popover.style.transformOrigin = 'top right';
-        popover.classList.add('open');
+        popUser = null;
+        popBtn = null;
       }
 
       document.addEventListener('click', (e) => {
-        const trigger = e.target.closest('.open-challenge-menu');
-        if (trigger) {
+        const trig = e.target.closest('.open-challenge-menu');
+        if (trig) {
           e.preventDefault();
           e.stopPropagation();
-          if (popover?.classList.contains('open') && popoverTargetUsername === trigger.dataset.username) {
-            closePopover();
-          } else {
-            openPopoverFor(trigger);
-          }
+          const rect = trig.getBoundingClientRect();
+          popUser = trig.dataset.username;
+          popBtn = trig;
+          document.getElementById('popover-player-name').textContent = `Challenge ${trig.dataset.displayName || popUser}`;
+          document.getElementById('popover-player-handle').textContent = `@${popUser} · select clock`;
+          popover.style.left = `${Math.max(12, Math.min(window.innerWidth - 256, rect.right - 244))}px`;
+          popover.style.top = `${Math.min(window.innerHeight - 220, rect.bottom + 8)}px`;
+          popover.classList.add('open');
           return;
         }
-        if (popover?.classList.contains('open') && !e.target.closest('#challenge-popover')) {
-          closePopover();
-        }
+        if (popover?.classList.contains('open') && !e.target.closest('#challenge-popover')) closePopover();
       });
-
       document.getElementById('popover-close-btn')?.addEventListener('click', closePopover);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closePopover();
-      });
 
-      popover?.querySelectorAll('.popover-tc-btn').forEach(tcBtn => {
-        tcBtn.addEventListener('click', async () => {
-          if (!popoverTargetUsername) return;
-          const username = popoverTargetUsername;
-          const display = popoverTargetDisplay;
-          const tc = tcBtn.dataset.tc;
-          const triggerRef = popoverTriggerBtn;
+      popover?.querySelectorAll('.popover-tc-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!popUser) return;
+          const username = popUser;
+          const tc = btn.dataset.tc;
+          const ref = popBtn;
           closePopover();
-
-          if (triggerRef) {
-            triggerRef.disabled = true;
-            triggerRef.textContent = 'Sending...';
-          }
+          if (ref) { ref.disabled = true; ref.textContent = 'Sending...'; }
           try {
             const res = await fetch(`/match/api/challenge/${encodeURIComponent(username)}/`, {
               method: 'POST',
@@ -1671,313 +1954,184 @@
               body: JSON.stringify({ time_control: tc }),
             });
             const data = await res.json();
-            if (data.success) {
-              showToast(data.message || `Challenge sent to ${display} (${tc}).`, 'success');
-              if (triggerRef) {
-                triggerRef.textContent = 'Sent';
-                setTimeout(() => {
-                  triggerRef.disabled = false;
-                  triggerRef.textContent = 'Challenge';
-                }, 1600);
-              }
-              await refreshLobby(false);
-            } else {
-              showToast(data.error || 'Could not send challenge.', 'error');
-              if (triggerRef) {
-                triggerRef.disabled = false;
-                triggerRef.textContent = 'Challenge';
-              }
-            }
-          } catch (err) {
-            showToast('Network error sending challenge.', 'error');
-            if (triggerRef) {
-              triggerRef.disabled = false;
-              triggerRef.textContent = 'Challenge';
-            }
+            showToast(data.message || data.error || 'Challenge updated.', !data.success);
+            await refreshLobby();
+          } catch {
+            showToast('Network error sending challenge.', true);
+          } finally {
+            if (ref) { ref.disabled = false; ref.textContent = 'Challenge'; }
           }
         });
       });
 
-      /* Hold to confirm (#2) */
-      function bindHoldToConfirm(btn, onConfirm) {
+      function bindHold(btn, cb) {
         let timer = null;
         let fired = false;
         const start = () => {
           if (btn.disabled) return;
           fired = false;
           btn.classList.add('holding');
-          timer = setTimeout(async () => {
-            fired = true;
-            btn.classList.remove('holding');
-            btn.disabled = true;
-            await onConfirm(btn);
-          }, 600);
+          timer = setTimeout(async () => { fired = true; btn.classList.remove('holding'); btn.disabled = true; await cb(); }, 600);
         };
-        const cancel = () => {
-          if (timer) {
-            clearTimeout(timer);
-            timer = null;
-          }
-          if (!fired) btn.classList.remove('holding');
-        };
+        const stop = () => { if (timer) clearTimeout(timer); if (!fired) btn.classList.remove('holding'); };
         btn.addEventListener('pointerdown', start);
-        btn.addEventListener('pointerup', cancel);
-        btn.addEventListener('pointerleave', cancel);
-        btn.addEventListener('pointercancel', cancel);
+        btn.addEventListener('pointerup', stop);
+        btn.addEventListener('pointerleave', stop);
+        btn.addEventListener('pointercancel', stop);
       }
 
-      /* Button to progress (#6) + challenge handlers */
-      function wireChallengeButtons() {
-        document.querySelectorAll('.accept-challenge-btn').forEach(btn => {
+      function showMatchBanner(data) {
+        const b = document.getElementById('glass-match-banner');
+        document.getElementById('gmb-title').textContent = data.opponent ? `Game ready vs ${data.opponent}` : 'Lichess game ready';
+        document.getElementById('gmb-sub').textContent = [
+          data.opponent_rating ? `Rating ${data.opponent_rating}` : '',
+          data.color ? `Color: ${data.color}` : '',
+          data.time_control || '',
+        ].filter(Boolean).join(' · ');
+        document.getElementById('gmb-play').href = data.redirect_url || 'https://lichess.org/';
+        document.getElementById('gmb-spectate').href = data.spectate_url || data.redirect_url || 'https://lichess.org/';
+        b.classList.add('visible');
+        if (glassCtrl) glassCtrl.showOpponentScene();
+      }
+
+      document.getElementById('gmb-close')?.addEventListener('click', () => {
+        document.getElementById('glass-match-banner')?.classList.remove('visible');
+        if (glassCtrl) glassCtrl.clearOpponentScene();
+      });
+
+      function wireChallengeActions(root) {
+        root.querySelectorAll('.accept-ch-btn').forEach(btn => {
           btn.addEventListener('click', async () => {
-            const id = btn.dataset.challengeId;
             btn.disabled = true;
-            btn.classList.add('is-loading');
             btn.textContent = 'Creating...';
             try {
-              const res = await fetch(`/match/api/challenge/${encodeURIComponent(id)}/accept/`, {
+              const res = await fetch(`/match/api/challenge/${encodeURIComponent(btn.dataset.id)}/accept/`, {
                 method: 'POST',
                 headers: { 'X-CSRFToken': getCsrf() },
               });
               const data = await res.json();
               if (data.success && data.redirect_url) {
-                btn.classList.remove('is-loading');
-                btn.classList.add('is-done');
-                btn.textContent = 'Ready';
-                showAcceptedBanner(data);
+                closeDrawer();
+                showMatchBanner(data);
                 window.open(data.redirect_url, '_blank', 'noopener,noreferrer');
-                await refreshLobby(false);
+                await refreshLobby();
               } else {
                 btn.disabled = false;
-                btn.classList.remove('is-loading');
                 btn.textContent = 'Accept';
-                showToast(data.error || 'Could not create Lichess game.', 'error');
+                showToast(data.error || 'Could not create Lichess game.', true);
               }
-            } catch (err) {
+            } catch {
               btn.disabled = false;
-              btn.classList.remove('is-loading');
               btn.textContent = 'Accept';
-              showToast('Network error accepting challenge.', 'error');
+              showToast('Network error accepting challenge.', true);
             }
           });
         });
 
-        document.querySelectorAll('.decline-challenge-btn').forEach(btn => {
-          bindHoldToConfirm(btn, async () => {
-            const id = btn.dataset.challengeId;
-            const res = await fetch(`/match/api/challenge/${encodeURIComponent(id)}/decline/`, {
-              method: 'POST',
-              headers: { 'X-CSRFToken': getCsrf() },
-            });
-            const data = await res.json();
-            if (data.success) {
-              showToast('Challenge declined.', 'success');
-              await refreshLobby(false);
-            } else {
-              btn.disabled = false;
-              showToast(data.error || 'Could not decline challenge.', 'error');
-            }
+        root.querySelectorAll('.decline-ch-btn').forEach(btn => {
+          bindHold(btn, async () => {
+            await fetch(`/match/api/challenge/${encodeURIComponent(btn.dataset.id)}/decline/`, { method: 'POST', headers: { 'X-CSRFToken': getCsrf() } });
+            showToast('Challenge declined.');
+            await refreshLobby();
+            if (drawer.classList.contains('open')) openDrawer('challenges');
           });
         });
 
-        document.querySelectorAll('.cancel-challenge-btn').forEach(btn => {
-          bindHoldToConfirm(btn, async () => {
-            const id = btn.dataset.challengeId;
-            const res = await fetch(`/match/api/challenge/${encodeURIComponent(id)}/cancel/`, {
-              method: 'POST',
-              headers: { 'X-CSRFToken': getCsrf() },
-            });
-            const data = await res.json();
-            if (data.success) {
-              showToast('Challenge cancelled.', 'success');
-              await refreshLobby(false);
-            } else {
-              btn.disabled = false;
-              showToast(data.error || 'Could not cancel challenge.', 'error');
-            }
+        root.querySelectorAll('.cancel-ch-btn').forEach(btn => {
+          bindHold(btn, async () => {
+            await fetch(`/match/api/challenge/${encodeURIComponent(btn.dataset.id)}/cancel/`, { method: 'POST', headers: { 'X-CSRFToken': getCsrf() } });
+            showToast('Challenge cancelled.');
+            await refreshLobby();
+            if (drawer.classList.contains('open')) openDrawer('challenges');
           });
         });
       }
 
-      function showAcceptedBanner(matchData) {
-        const banner = document.getElementById('accepted-banner');
-        const title = document.getElementById('accepted-banner-title');
-        const sub = document.getElementById('accepted-banner-sub');
-        const playLink = document.getElementById('accepted-play-link');
-        const specLink = document.getElementById('accepted-spectate-link');
-        if (!banner) return;
-        title.textContent = matchData.opponent ? `Game ready vs ${matchData.opponent}` : 'Lichess game ready';
-        const parts = [];
-        if (matchData.color) parts.push(`Color: ${matchData.color}`);
-        if (matchData.time_control) parts.push(matchData.time_control);
-        sub.textContent = parts.join(' · ');
-        playLink.href = matchData.redirect_url || 'https://lichess.org/';
-        specLink.href = matchData.spectate_url || matchData.redirect_url || 'https://lichess.org/';
-        banner.classList.add('visible');
-      }
-
-      function renderSkeleton(container, count) {
-        if (!container) return;
-        container.innerHTML = `<div class="skeleton-stack">${'<div class="skeleton-row"></div>'.repeat(count)}</div>`;
-      }
-
-      function renderLobbyData(data) {
-        if (!data || !data.success) return;
-        const tabCh = document.getElementById('tab-challenge-count');
-        const tabLive = document.getElementById('tab-live-count');
-        const tabRec = document.getElementById('tab-recent-count');
-        if (tabCh) tabCh.textContent = String((data.incoming_challenges || []).length);
-        if (tabLive) tabLive.textContent = String((data.live_matches || []).length);
-        if (tabRec) tabRec.textContent = String((data.recent_matches || []).length);
-
-        const inMeta = document.getElementById('incoming-count-meta');
-        const outMeta = document.getElementById('outgoing-count-meta');
-        if (inMeta) inMeta.textContent = `${(data.incoming_challenges || []).length} pending`;
-        if (outMeta) outMeta.textContent = `${(data.outgoing_challenges || []).length} pending`;
-
-        const inList = document.getElementById('incoming-challenges-list');
-        if (inList) {
-          const items = data.incoming_challenges || [];
-          inList.innerHTML = items.length ? items.map(c => `
-            <div class="item-row" data-challenge-id="${esc(c.id)}">
-              <div>
-                <div class="item-title">${esc(c.display_name)}</div>
-                <div class="item-sub">${esc(c.time_control)} · rating ${esc(c.rating)}</div>
-              </div>
-              <div class="item-actions">
-                <button type="button" class="l-btn l-btn-primary l-btn-sm btn-progress accept-challenge-btn" data-challenge-id="${esc(c.id)}">Accept</button>
-                <button type="button" class="hold-btn decline-challenge-btn" data-challenge-id="${esc(c.id)}" title="Hold to decline">
-                  <span class="hold-btn-fill"></span>
-                  <span class="hold-btn-label">Hold to decline</span>
-                </button>
-              </div>
-            </div>
-          `).join('') : '<div class="empty-copy">No incoming challenges right now.</div>';
-        }
-
-        const outList = document.getElementById('outgoing-challenges-list');
-        if (outList) {
-          const items = data.outgoing_challenges || [];
-          outList.innerHTML = items.length ? items.map(c => `
-            <div class="item-row" data-challenge-id="${esc(c.id)}">
-              <div>
-                <div class="item-title">To ${esc(c.display_name)}</div>
-                <div class="item-sub">${esc(c.time_control)} · rating ${esc(c.rating)}</div>
-              </div>
-              <div class="item-actions">
-                <button type="button" class="hold-btn cancel-challenge-btn" data-challenge-id="${esc(c.id)}" title="Hold to cancel">
-                  <span class="hold-btn-fill"></span>
-                  <span class="hold-btn-label">Hold to cancel</span>
-                </button>
-              </div>
-            </div>
-          `).join('') : '<div class="empty-copy">No sent challenges waiting for a response.</div>';
-        }
-
-        const mySection = document.getElementById('my-matches-section');
-        const myList = document.getElementById('my-active-list');
-        const myCount = document.getElementById('my-active-count');
-        const myMatches = data.my_active_matches || [];
-        if (mySection && myList) {
-          mySection.style.display = myMatches.length ? 'block' : 'none';
-          if (myCount) myCount.textContent = `${myMatches.length} ongoing`;
-          myList.innerHTML = myMatches.map(m => `
-            <div class="item-row">
-              <div>
-                <div class="item-title">
-                  <span>vs ${esc(m.opponent_name)}</span>
-                  <span class="chip">${esc(m.color)}</span>
-                </div>
-                <div class="item-sub">${esc(m.time_control)}${m.opponent_rating ? ` · rating ${esc(m.opponent_rating)}` : ''}</div>
-              </div>
-              <div class="item-actions">
-                <a href="${esc(m.play_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-primary l-btn-sm">Play</a>
-                ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}
-              </div>
-            </div>
-          `).join('');
-        }
-
-        if (data.my_color_stats) {
-          const s = data.my_color_stats;
-          const total = document.getElementById('cb-total');
-          const white = document.getElementById('cb-white');
-          const black = document.getElementById('cb-black');
-          if (total) total.textContent = String(s.total_games);
-          if (white) white.textContent = `${s.white_games} / ${s.white_wins}`;
-          if (black) black.textContent = `${s.black_games} / ${s.black_wins}`;
-        }
-
-        const liveList = document.getElementById('live-matches-list');
-        if (liveList) {
-          const live = data.live_matches || [];
-          liveList.innerHTML = live.length ? live.map(m => `
-            <div class="item-row">
-              <div>
-                <div class="item-title">${esc(m.white_name)} vs ${esc(m.black_name)}</div>
-                <div class="item-sub">${esc(m.time_control)}${m.white_rating && m.black_rating ? ` · ${esc(m.white_rating)} vs ${esc(m.black_rating)}` : ''}</div>
-              </div>
-              <div class="item-actions">
-                ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Spectate</a>` : ''}
-              </div>
-            </div>
-          `).join('') : '<div class="empty-copy">No live club matches right now. Challenge someone from Club standings to start one.</div>';
-        }
-
-        const recentList = document.getElementById('recent-matches-list');
-        if (recentList) {
-          const recent = data.recent_matches || [];
-          recentList.innerHTML = recent.length ? recent.map(m => `
-            <div class="item-row">
-              <div>
-                <div class="item-title">${esc(m.white_name)} vs ${esc(m.black_name)}</div>
-                <div class="item-sub">${esc(m.time_control)}</div>
-              </div>
-              <div class="item-actions">
-                <span class="chip">${esc(m.result)}</span>
-                ${m.spectate_url ? `<a href="${esc(m.spectate_url)}" target="_blank" rel="noopener noreferrer" class="l-btn l-btn-sm">Game</a>` : ''}
-              </div>
-            </div>
-          `).join('') : '<div class="empty-copy">No completed matches recorded yet.</div>';
-        }
-
-        wireChallengeButtons();
-        positionTabGlide(document.querySelector('.l-tab.active'));
-      }
-
-      async function refreshLobby(withSkeleton) {
-        if (withSkeleton) {
-          renderSkeleton(document.getElementById('live-matches-list'), 2);
-          renderSkeleton(document.getElementById('incoming-challenges-list'), 1);
-        }
+      async function refreshLobby() {
         try {
           const res = await fetch('/match/api/lobby/data/?sync=1');
-          const data = await res.json();
-          renderLobbyData(data);
-        } catch (err) {
-          showToast('Unable to refresh lobby data.', 'error');
-        }
-      }
-
-      document.getElementById('refresh-lobby-btn')?.addEventListener('click', () => refreshLobby(true));
-
-      async function pollAcceptedChallenges() {
-        if (!IS_AUTH) return;
-        try {
-          const res = await fetch('/match/api/challenges/status/');
-          const data = await res.json();
-          if (data.matched && data.redirect_url) {
-            showAcceptedBanner(data);
-            await refreshLobby(false);
+          const d = await res.json();
+          if (!d.success) return;
+          state.live = d.live_matches || [];
+          state.recent = d.recent_matches || [];
+          state.leaderboard = d.leaderboard || [];
+          state.incoming = d.incoming_challenges || [];
+          state.outgoing = d.outgoing_challenges || [];
+          state.myActive = d.my_active_matches || [];
+          state.colorStats = d.my_color_stats || null;
+          renderFlatView();
+          renderGlassCard();
+          if (glassCtrl) {
+            glassCtrl.updateChallenges([...state.incoming, ...state.outgoing]);
+            glassCtrl.updateLiveMatches(state.live);
           }
-        } catch (err) {
-          /* silent poll retry */
-        }
+        } catch {}
       }
 
-      wireChallengeButtons();
+      /* ===== Init 3D Scene ===== */
+      const tooltip = document.getElementById('pawn-tooltip');
+      if (window.initGlassLobby) {
+        glassCtrl = window.initGlassLobby({
+          canvas: document.getElementById('glass-canvas'),
+          isDark: detectIsDark(),
+          onSelectMode: (idx) => {
+            state.sel = idx;
+            state.pick = idx === 0 ? Math.max(0, TC_OPTIONS.indexOf(state.lastClock)) : 0;
+            renderGlassCard();
+            if (idx === 5) openDrawer('pawn');
+          },
+          onTagPosition: (idx, x, y, hidden) => {
+            const el = tagEls[idx];
+            if (!el) return;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.hidden = hidden;
+          },
+          onHoverChallenge: (ch, cx, cy) => {
+            if (!tooltip) return;
+            if (!ch) { tooltip.classList.remove('visible'); return; }
+            tooltip.textContent = `${ch.display_name} · ${ch.rating} · ${ch.time_control}`;
+            tooltip.style.left = `${cx}px`;
+            tooltip.style.top = `${cy}px`;
+            tooltip.classList.add('visible');
+          },
+          onClickChallenge: () => openDrawer('challenges'),
+          onClickLiveBoard: (game) => {
+            window.open(game?.spectate_url || 'https://lichess.org/tv', '_blank', 'noopener,noreferrer');
+          },
+          onFallback: () => {
+            applyViewMode('flat');
+          },
+        });
+      } else {
+        applyViewMode('flat');
+      }
+
+      if (glassCtrl) {
+        glassCtrl.updateChallenges([...state.incoming, ...state.outgoing]);
+        glassCtrl.updateLiveMatches(state.live);
+      }
+
+      /* Watch theme changes so 3D scene swaps White ↔ Black glass pieces live */
+      const observer = new MutationObserver(() => {
+        if (glassCtrl) glassCtrl.setTheme(detectIsDark());
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      renderGlassCard();
+      renderFlatView();
+
       if (IS_AUTH) {
-        setInterval(pollAcceptedChallenges, 6000);
+        setInterval(async () => {
+          try {
+            const res = await fetch('/match/api/challenges/status/');
+            const data = await res.json();
+            if (data.matched && data.redirect_url) {
+              showMatchBanner(data);
+              await refreshLobby();
+            }
+          } catch {}
+        }, 6000);
       }
     })();
   </script>
