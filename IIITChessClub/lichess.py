@@ -10,10 +10,17 @@ from __future__ import annotations
 import json
 import logging
 import re
+import ssl
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+
+try:
+    import certifi
+    _SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+except Exception:
+    _SSL_CONTEXT = ssl.create_default_context()
 
 from django.core.cache import cache
 
@@ -205,7 +212,7 @@ def request_json(
     request = Request(url, data=encoded_body, headers=req_headers, method=method_upper)
 
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with urlopen(request, timeout=timeout, context=_SSL_CONTEXT) as response:
             raw_body = response.read(LICHESS_MAX_RESPONSE_BYTES).decode("utf-8")
         parsed = json.loads(raw_body)
         if not isinstance(parsed, dict):
@@ -273,6 +280,8 @@ def create_open_challenge(
         return response
 
     challenge = response["data"].get("challenge")
+    if not isinstance(challenge, dict):
+        challenge = response["data"]
     if not isinstance(challenge, dict):
         return _error_result("invalid_response", "Lichess returned an unexpected challenge format.")
 

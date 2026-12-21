@@ -13,6 +13,7 @@ from django.db.models.functions import Coalesce, Greatest
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from IIITChessClub.lichess import (
@@ -367,6 +368,7 @@ def match_view(request, match_id):
     return redirect("match_lobby")
 
 
+@ensure_csrf_cookie
 def lobby_view(request):
     user = request.user if request.user.is_authenticated else None
     session_open_ids = request.session.get("open_play_match_ids") or []
