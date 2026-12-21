@@ -540,6 +540,9 @@
     }
 
     .gc-quick-again {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border: 1px solid #d7d1e6;
       border-radius: 99px;
       min-height: 46px;
@@ -547,6 +550,7 @@
       font-family: inherit;
       font-size: 0.85rem;
       font-weight: 500;
+      line-height: 1;
       background: #ffffff;
       color: #1b1030;
       cursor: pointer;
@@ -2094,7 +2098,9 @@
           onTagPosition: (idx, x, y, hidden) => {
             const el = tagEls[idx];
             if (!el) return;
-            el.style.left = `${x}px`;
+            const pad = idx === 5 ? 60 : 48;
+            const clampedX = Math.max(pad, Math.min(window.innerWidth - pad, x));
+            el.style.left = `${clampedX}px`;
             el.style.top = `${y}px`;
             el.hidden = hidden;
           },
