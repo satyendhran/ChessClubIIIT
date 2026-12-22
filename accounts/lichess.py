@@ -8,6 +8,8 @@ from urllib.request import Request, urlopen
 
 from django.core.cache import cache
 
+from IIITChessClub.lichess_limits import back_off, begin_request, end_request
+
 logger = logging.getLogger(__name__)
 
 LICHESS_API_BASE = "https://lichess.org/api/user/"
@@ -256,6 +258,11 @@ def fetch_lichess_profile(raw_username, *, force_refresh=False, timeout=LICHESS_
         },
     )
 
+    request_token = begin_request()
+    if not request_token:
+        return _error_result(
+            username, "rate_limited", "Lichess requests are busy. Please try again shortly."
+        )
     try:
         with urlopen(request, timeout=timeout) as response:
             raw_body = response.read(LICHESS_MAX_RESPONSE_BYTES).decode("utf-8")
@@ -277,6 +284,7 @@ def fetch_lichess_profile(raw_username, *, force_refresh=False, timeout=LICHESS_
             result = _error_result(username, "not_found", "Lichess user not found.")
             cache.set(key, result, LICHESS_NOT_FOUND_TTL)
         elif exc.code == 429:
+            back_off()
             logger.warning("Lichess API rate limit hit for username=%s", username)
             result = _error_result(
                 username,
@@ -300,6 +308,8 @@ def fetch_lichess_profile(raw_username, *, force_refresh=False, timeout=LICHESS_
             "Unable to reach Lichess right now. Please try again later.",
         )
         cache.set(key, result, LICHESS_ERROR_TTL)
+    finally:
+        end_request(request_token)
 
     if force_refresh:
         cache.set(_refresh_cooldown_key(username), True, LICHESS_REFRESH_COOLDOWN)

@@ -206,11 +206,12 @@ function setupToastMessages() {
     toast.className = `app-toast ${level}`;
     toast.innerHTML = `
       <div>
-        <div class="toast-title">${level.charAt(0).toUpperCase() + level.slice(1)}</div>
+        <div class="toast-title"></div>
         <div class="toast-body"></div>
       </div>
       <button class="toast-close" type="button" aria-label="Dismiss">Dismiss</button>
     `;
+    toast.querySelector('.toast-title').textContent = level.charAt(0).toUpperCase() + level.slice(1);
     toast.querySelector('.toast-body').textContent = body;
     toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
     stack.appendChild(toast);

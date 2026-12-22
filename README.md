@@ -59,10 +59,13 @@ pip install -r requirements.txt
 Create a `.env` file in the project root:
 
 ```env
-DJANGO_KEY=change-this-secret-key
+DJANGO_KEY=your-generated-secret
 DEBUG=True
-REDIS_URL=redis://127.0.0.1:6379/0
+ALLOWED_HOSTS=localhost,127.0.0.1
+REDIS_URL=
 ```
+
+Generate the secret using `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`. The complete environment options are in `.env.example`. Set `REDIS_URL` when using a shared Redis cache and channel layer.
 
 Optional MySQL/database URL:
 
@@ -77,6 +80,13 @@ Apply migrations:
 ```bash
 python manage.py migrate
 ```
+
+SQLite databases are local files and are ignored by Git. If you already have a
+local or deployed database from an older checkout, back it up before updating
+to the commit that removes it from Git and restore it afterward if necessary.
+For a new local checkout, migrations create the database. With `DEBUG=True`,
+you can optionally run `python manage.py seed_demo_data` to populate the site
+with synthetic members, a tournament, and a newsletter.
 
 Create an admin user:
 
@@ -266,8 +276,12 @@ python manage.py makemigrations --check --dry-run
 
 ## Production Notes
 
-- Set `DEBUG=False`
-- Use a strong `DJANGO_KEY`
+- Set `DEBUG=False` and use a strong, unique `DJANGO_KEY`.
+- Set `ALLOWED_HOSTS` to the actual deployment hostnames and configure
+  `CSRF_TRUSTED_ORIGINS` or `CORS_ALLOWED_ORIGINS` only when needed.
+- HTTPS redirection, secure cookies, and HSTS are enabled by default in
+  production. Enable `TRUST_PROXY_SSL_HEADER` only behind a trusted proxy
+  configured to set the forwarded protocol header itself.
 - Use a real Redis instance
 - Use MySQL or another production database if SQLite is not enough
 - Run `python manage.py migrate` after deployment

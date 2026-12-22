@@ -726,22 +726,28 @@ class ChessMatch {
       return;
     }
 
-    let historyHTML = '';
+    const history = document.createDocumentFragment();
     for (let i = 0; i < moves.length; i += 2) {
       const moveNumber = Math.floor(i / 2) + 1;
       const whiteMove = this.formatMoveLabel(moves[i]);
       const blackMove = moves[i + 1] ? this.formatMoveLabel(moves[i + 1]) : '';
 
-      historyHTML += `
-        <div class="move-pair">
-          <span class="move-number">${moveNumber}.</span>
-          <span class="move">${whiteMove}</span>
-          ${blackMove ? `<span class="move">${blackMove}</span>` : ''}
-        </div>
-      `;
+      const pair = document.createElement('div');
+      pair.className = 'move-pair';
+      const number = document.createElement('span');
+      number.className = 'move-number';
+      number.textContent = `${moveNumber}.`;
+      pair.appendChild(number);
+      for (const label of [whiteMove, blackMove].filter(Boolean)) {
+        const move = document.createElement('span');
+        move.className = 'move';
+        move.textContent = label;
+        pair.appendChild(move);
+      }
+      history.appendChild(pair);
     }
 
-    historyElement.innerHTML = historyHTML;
+    historyElement.replaceChildren(history);
     historyElement.scrollTop = historyElement.scrollHeight;
   }
 
@@ -846,8 +852,8 @@ class ChessMatch {
     `;
 
     content.innerHTML = `
-      <h2 style="margin-bottom: 1rem;">${gameStatus.reason}</h2>
-      <p style="font-size: 1.5rem; margin-bottom: 2rem;">Result: ${gameStatus.result}</p>
+      <h2 style="margin-bottom: 1rem;"></h2>
+      <p style="font-size: 1.5rem; margin-bottom: 2rem;"></p>
       <div style="display:flex;gap:1rem;justify-content:center;">
         <button id="rematch-btn" class="btn btn-secondary" style="display:inline-flex;align-items:center;gap:0.4rem;">
           <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i> Offer Rematch
@@ -858,6 +864,8 @@ class ChessMatch {
       </div>
     `;
 
+    content.querySelector('h2').textContent = gameStatus.reason;
+    content.querySelector('p').textContent = `Result: ${gameStatus.result}`;
     modal.appendChild(content);
     document.body.appendChild(modal);
     document.getElementById('rematch-btn')?.addEventListener('click', (event) => this.requestRematch(event.currentTarget));

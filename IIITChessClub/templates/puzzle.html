@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Puzzle — Chess Club IIITH</title>
+  <meta name="description" content="Solve the Lichess daily chess puzzle with the IIIT Hyderabad Chess Club.">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="{% static 'css/puzzle.css' %}">
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+</head>
+
+<body class="puzzle-body">
+  <header class="navbar">
+    <div class="container">
+      <div class="nav-content">
+        <a href="{% url 'home' %}" class="nav-logo">Chess Club IIITH</a>
+        <ul class="nav-links">
+          <li><a href="{% url 'home' %}" class="nav-link">Home</a></li>
+          <li><a href="{% url 'daily_puzzle' %}" class="nav-link active" aria-current="page">Puzzle</a></li>
+          <li><a href="{% url 'leaderboard' %}" class="nav-link">Leaderboard</a></li>
+          <li><a href="{% url 'tournaments' %}" class="nav-link">Tournaments</a></li>
+          <li><a href="{% url 'newsletters' %}" class="nav-link">Newsletters</a></li>
+          <li><a href="{% url 'profile' %}" class="nav-link">Profiles</a></li>
+        </ul>
+        <div class="nav-controls">
+          <button class="theme-toggle" type="button" aria-label="Switch theme">Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="puzzle-page">
+    <div class="puzzle-header">
+      <div class="puzzle-heading">
+        <span class="live-badge" role="status">
+          <span class="live-dot" aria-hidden="true"></span>
+          Lichess Daily{% if puzzle %} · Rating {{ puzzle.rating }}{% endif %}
+        </span>
+        <h1>Daily Puzzle</h1>
+      </div>
+
+      {% if puzzle %}
+      <div class="header-actions">
+        <button type="button" class="round-button" id="flip-board" aria-label="Flip board" data-tooltip="Flip board">
+          <span class="material-symbols-outlined" aria-hidden="true">swap_vert</span>
+        </button>
+        <button type="button" class="round-button" id="retry-puzzle" aria-label="Start again" data-tooltip="Start again">
+          <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if puzzle %}
+    <div class="puzzle-grid">
+      <div class="board-column">
+        <div class="player-bar" id="top-player">
+          <div class="player-identity">
+            <div class="player-avatar"></div>
+            <div>
+              <p class="player-name"></p>
+              <p class="player-detail"></p>
+            </div>
+          </div>
+          <div class="turn-box">To move</div>
+        </div>
+
+        <div class="board-card">
+          <div class="puzzle-board" id="puzzle-board"
+            data-check-url="{% url 'check_puzzle' %}"
+            data-hint-url="{% url 'puzzle_hint' %}"
+            data-solution-url="{% url 'puzzle_solution' %}">
+            <div class="puzzle-squares" id="puzzle-squares" aria-label="Puzzle chessboard"></div>
+            <svg class="puzzle-drawings" id="puzzle-drawings" viewBox="0 0 8 8"></svg>
+            <div class="move-popup" id="move-popup" role="status" hidden></div>
+            <div class="promotion-picker" id="promotion-picker" hidden>
+              <button type="button" data-piece="q">Queen</button>
+              <button type="button" data-piece="r">Rook</button>
+              <button type="button" data-piece="b">Bishop</button>
+              <button type="button" data-piece="n">Knight</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-bar" id="bottom-player">
+          <div class="player-identity">
+            <div class="player-avatar"></div>
+            <div>
+              <p class="player-name"></p>
+              <p class="player-detail"></p>
+            </div>
+          </div>
+          <div class="turn-box">To move</div>
+        </div>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel notation-panel">
+          <div class="panel-heading">
+            <h2>Move Notation</h2>
+            {% if puzzle.game_label %}<span class="panel-tag">{{ puzzle.game_label }}</span>{% endif %}
+          </div>
+
+          <div class="move-list" id="move-list"></div>
+
+          <div class="move-navigation">
+            <button type="button" class="round-button" id="first-move" aria-label="First move" data-tooltip="First move (↑)">
+              <span class="material-symbols-outlined" aria-hidden="true">first_page</span>
+            </button>
+            <button type="button" class="round-button" id="previous-move" aria-label="Previous move" data-tooltip="Previous move (←)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" class="round-button" id="next-move" aria-label="Next move" data-tooltip="Next move (→)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+            <button type="button" class="round-button" id="last-move" aria-label="Latest move" data-tooltip="Latest move (↓)">
+              <span class="material-symbols-outlined" aria-hidden="true">last_page</span>
+            </button>
+          </div>
+
+          <p class="panel-note">
+            Click a piece, then a square to move. Right-click a square to mark it, or right-drag to draw an arrow
+            (Shift for red, Alt for blue).
+          </p>
+        </section>
+
+        <section class="panel controls-panel">
+          <h3>Puzzle Controls</h3>
+          <div class="controls-grid">
+            <button type="button" class="pill-button" id="show-hint" data-tooltip="Show the next move as a gold arrow">
+              <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+              Hint
+            </button>
+            <button type="button" class="pill-button" id="show-solution" data-tooltip="Play out the whole solution">
+              <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+              Solution
+            </button>
+          </div>
+
+          <p class="puzzle-status" id="puzzle-status"></p>
+
+          <div class="theme-chips">
+            {% for theme in puzzle.themes %}<span class="theme-chip">{{ theme }}</span>{% endfor %}
+          </div>
+
+          <a href="{{ puzzle.lichess_url }}" target="_blank" rel="noopener" class="lichess-link">
+            View this puzzle on Lichess
+          </a>
+        </section>
+      </aside>
+    </div>
+
+    {{ puzzle|json_script:"puzzle-data" }}
+    {% csrf_token %}
+    {% else %}
+    <section class="panel">
+      <p>We could not load today's puzzle from Lichess. Please try again in a few minutes.</p>
+    </section>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <strong>Chess Club IIITH</strong>
+          <span>International Institute of Information Technology, Hyderabad</span>
+        </div>
+        <div class="footer-links">
+          <a href="{% url 'home' %}">Home</a>
+          <a href="{% url 'leaderboard' %}">Leaderboard</a>
+          <a href="{% url 'tournaments' %}">Tournaments</a>
+          <a href="{% url 'profile' %}">Profiles</a>
+          <a href="mailto:chessclub@students.iiit.ac.in">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="{% static 'js/main.js' %}"></script>
+  {% if puzzle %}
+  <script src="https://cdn.jsdelivr.net/gh/jhlywa/chess.js@0.10.3/chess.min.js"></script>
+  <script src="{% static 'js/puzzle.js' %}"></script>
+  {% endif %}
+</body>
+
+</html>
