@@ -357,9 +357,21 @@ class MatchCoreTests(TestCase):
             player_black=self.black,
             status='LIVE',
         )
-        redir_lobby = client.get(f'/match/{no_lichess.id}/')
-        self.assertEqual(redir_lobby.status_code, 302)
-        self.assertEqual(redir_lobby['Location'], '/match/lobby/')
+        local_page = client.get(f'/match/{no_lichess.id}/')
+        self.assertEqual(local_page.status_code, 200)
+        self.assertTemplateUsed(local_page, 'match.html')
+
+        state_res = client.get(f'/match/api/{no_lichess.id}/state/')
+        self.assertEqual(state_res.status_code, 200)
+        self.assertTrue(state_res.json()['success'])
+
+        pgn_res = client.get(f'/match/api/{no_lichess.id}/pgn/')
+        self.assertEqual(pgn_res.status_code, 200)
+        self.assertTrue(pgn_res.json()['success'])
+
+        # Lichess matches return 410 on local state/pgn endpoints
+        self.assertEqual(client.get(f'/match/api/{live_lichess.id}/state/').status_code, 410)
+        self.assertEqual(client.get(f'/match/api/{live_lichess.id}/pgn/').status_code, 410)
 
 
 @override_settings(ALLOWED_HOSTS=['localhost', 'testserver'])

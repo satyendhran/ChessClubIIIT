@@ -10,7 +10,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import IntegerField, Q, Value
 from django.db.models.functions import Coalesce, Greatest
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -25,7 +25,8 @@ from IIITChessClub.lichess import (
 )
 
 from .color_balancer import assign_colors_with_reason, get_player_color_stats
-from .models import ChallengeRequest, Match
+from .models import ChallengeRequest, Match, MatchMove
+from .timeouts import enforce_expired_clocks
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -372,11 +373,30 @@ def lobby_payload(user=None, session_open_ids=None):
 
 
 def match_view(request, match_id):
-    """Realtime internal board is removed from the website; redirect to Lichess or lobby."""
-    match = Match.objects.filter(id=match_id).only("id", "lichess_url").first()
-    if match and match.lichess_url:
+    """Redirect Lichess matches to Lichess; preserve local board for online tournament matches."""
+    match = get_object_or_404(Match, id=match_id)
+    if match.lichess_url:
         return redirect(match.lichess_url)
-    return redirect("match_lobby")
+    if match.scheduled_start and timezone.now() < match.scheduled_start:
+        return HttpResponseForbidden("This match has not started yet.")
+    if request.user.is_authenticated:
+        if match.player_white_id == request.user.id:
+            player_color = "white"
+        elif match.player_black_id == request.user.id:
+            player_color = "black"
+        else:
+            player_color = "spectator"
+    else:
+        player_color = "spectator"
+    return render(
+        request,
+        "match.html",
+        {
+            "match": match,
+            "player_color": player_color,
+            "match_id": match_id,
+        },
+    )
 
 
 @ensure_csrf_cookie
@@ -694,7 +714,48 @@ def leave_match(request, match_id):
 
 @require_http_methods(["GET"])
 def match_state(request, match_id):
-    return _disabled_realtime_response()
+    """Preserve state API for local (non-Lichess) online tournament matches."""
+    try:
+        enforce_expired_clocks(limit=50)
+        match = get_object_or_404(
+            Match.objects.only(
+                "id", "status", "result", "current_fen", "start_time", "last_move_at",
+                "white_connected", "black_connected", "white_time_ms", "black_time_ms",
+                "increment_ms", "lichess_url", "player_white_id", "player_black_id",
+                "player_white__username", "player_black__username",
+                "player_white__profile__rating", "player_black__profile__rating",
+            ).select_related("player_white", "player_black", "player_white__profile", "player_black__profile"),
+            id=match_id,
+        )
+        if match.lichess_url:
+            return _disabled_realtime_response()
+        moves = list(
+            MatchMove.objects
+            .filter(match_id=match_id)
+            .order_by("move_number")
+            .values("move_number", "san", "uci", "from_square", "to_square", "color")[:500]
+        )
+        clock = match.effective_clock_state()
+        return JsonResponse({
+            "success": True,
+            "match": {
+                "id": match.id,
+                "status": match.status,
+                "result": match.result,
+                "current_fen": match.current_fen,
+                "move_history": moves,
+                "player_white": match.player_white.username if match.player_white else None,
+                "player_black": match.player_black.username if match.player_black else None,
+                "player_white_rating": _player_rating(match.player_white) if match.player_white else None,
+                "player_black_rating": _player_rating(match.player_black) if match.player_black else None,
+                "white_connected": match.white_connected,
+                "black_connected": match.black_connected,
+                "white_time_ms": clock["white_time_ms"],
+                "black_time_ms": clock["black_time_ms"],
+            },
+        })
+    except Exception as exc:
+        return JsonResponse({"success": False, "error": str(exc)}, status=400)
 
 
 @login_required
@@ -718,7 +779,13 @@ def queue_status(request):
 @login_required
 @require_http_methods(["GET"])
 def match_pgn(request, match_id):
-    return _disabled_realtime_response()
+    from .services import generate_pgn
+
+    match = get_object_or_404(Match, id=match_id)
+    if match.lichess_url:
+        return _disabled_realtime_response()
+    pgn = match.pgn or generate_pgn(match)
+    return JsonResponse({"success": True, "pgn": pgn})
 
 
 @login_required
