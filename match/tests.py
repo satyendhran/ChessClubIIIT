@@ -617,3 +617,61 @@ class LichessChallengeFlowTests(TestCase):
         cancel_res = c_alice.post(f'/match/api/open-play/{c2["match_id"]}/cancel/')
         self.assertEqual(cancel_res.status_code, 200)
         self.assertFalse(Match.objects.filter(pk=c2['match_id']).exists())
+
+    @patch('match.views.create_open_challenge')
+    def test_guest_creator_black_color_persists_on_reopen_and_join(self, mock_open):
+        mock_open.return_value = {
+            'ok': True,
+            'lichess_game_id': 'guestblk',
+            'spectate_url': 'https://lichess.org/guestblk',
+            'white_url': 'https://lichess.org/guestblk?color=white',
+            'black_url': 'https://lichess.org/guestblk?color=black',
+            'time_control': '3+2',
+        }
+
+        guest1 = Client(HTTP_HOST='localhost')
+        created = guest1.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2', 'color': 'black', 'create_only': True}),
+            content_type='application/json',
+        )
+        self.assertEqual(created.status_code, 200)
+        cd = created.json()
+        self.assertEqual(cd['color'], 'black')
+        self.assertEqual(cd['play_url'], 'https://lichess.org/guestblk?color=black')
+
+        # Lobby shows guest1 owns it as Black and open seat is White
+        g1_wait = guest1.get('/match/api/lobby/data/').json()['waiting_matches'][0]
+        self.assertTrue(g1_wait['is_mine'])
+        self.assertEqual(g1_wait['my_color'], 'black')
+        self.assertEqual(g1_wait['open_color'], 'white')
+        self.assertEqual(g1_wait['my_play_url'], 'https://lichess.org/guestblk?color=black')
+
+        # Reopening same seek by guest1 keeps Black (not flipped to White)
+        reopen = guest1.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2'}),
+            content_type='application/json',
+        ).json()
+        self.assertTrue(reopen['reused'])
+        self.assertEqual(reopen['color'], 'black')
+        self.assertEqual(reopen['play_url'], 'https://lichess.org/guestblk?color=black')
+
+        reopen_by_id = guest1.post(
+            '/match/api/open-play/',
+            data=json.dumps({'match_id': cd['match_id']}),
+            content_type='application/json',
+        ).json()
+        self.assertTrue(reopen_by_id['reused'])
+        self.assertEqual(reopen_by_id['color'], 'black')
+
+        # Second guest joining gets White (opposite of creator's Black)
+        guest2 = Client(HTTP_HOST='localhost')
+        joined = guest2.post(
+            '/match/api/open-play/',
+            data=json.dumps({'time_control': '3+2'}),
+            content_type='application/json',
+        ).json()
+        self.assertTrue(joined['matched'])
+        self.assertEqual(joined['color'], 'white')
+        self.assertEqual(joined['play_url'], 'https://lichess.org/guestblk?color=white')

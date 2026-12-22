@@ -57,6 +57,7 @@ class Match(models.Model):
     lichess_url = models.URLField(max_length=255, blank=True, default='')
     white_url = models.URLField(max_length=255, blank=True, default='')
     black_url = models.URLField(max_length=255, blank=True, default='')
+    open_creator_color = models.CharField(max_length=5, blank=True, default='')
     time_control = models.CharField(max_length=16, blank=True, default='10+0')
 
     class Meta:

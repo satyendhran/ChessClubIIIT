@@ -155,9 +155,20 @@ def _time_control_category(raw_tc):
         return "Rapid"
 
 
+def _resolve_creator_color(match):
+    if match.open_creator_color in ("white", "black"):
+        return match.open_creator_color
+    if match.player_white_id is not None and match.player_black_id is None:
+        return "white"
+    if match.player_black_id is not None and match.player_white_id is None:
+        return "black"
+    return "white"
+
+
 def _serialize_waiting_match(match, user=None, session_open_ids=None):
     creator = match.player_white or match.player_black
-    open_color = "black" if match.player_black_id is None else "white"
+    creator_color = _resolve_creator_color(match)
+    open_color = "black" if creator_color == "white" else "white"
     tc = match.time_control or "10+0"
     is_mine = False
     my_color = None
@@ -170,7 +181,7 @@ def _serialize_waiting_match(match, user=None, session_open_ids=None):
             my_color = "black"
     elif session_open_ids and match.id in session_open_ids:
         is_mine = True
-        my_color = "white" if open_color == "black" else "black"
+        my_color = creator_color
 
     my_play_url = None
     if is_mine:
@@ -450,10 +461,12 @@ def open_play(request):
                 or (not user and candidate.id in session_open_ids)
             )
             if is_owner:
-                own_color = "white" if (
-                    (user and candidate.player_white_id == user.id)
-                    or (not user and candidate.player_black_id is None)
-                ) else "black"
+                if user and candidate.player_white_id == user.id:
+                    own_color = "white"
+                elif user and candidate.player_black_id == user.id:
+                    own_color = "black"
+                else:
+                    own_color = _resolve_creator_color(candidate)
                 return JsonResponse({
                     "success": True,
                     "matched": False,
@@ -494,15 +507,17 @@ def open_play(request):
             elif session_open_ids:
                 own_guest = waiting_qs.filter(id__in=session_open_ids).first()
                 if own_guest:
+                    own_color = _resolve_creator_color(own_guest)
+                    play_url = (own_guest.white_url if own_color == "white" else own_guest.black_url) or own_guest.lichess_url
                     return JsonResponse({
                         "success": True,
                         "matched": False,
                         "reused": True,
                         "match_id": own_guest.id,
                         "lichess_game_id": own_guest.lichess_game_id,
-                        "play_url": own_guest.white_url or own_guest.lichess_url,
+                        "play_url": play_url,
                         "spectate_url": own_guest.lichess_url,
-                        "color": "white",
+                        "color": own_color,
                         "time_control": normalized_tc,
                         "category": _time_control_category(normalized_tc),
                         "message": f"Open {normalized_tc} link ready — waiting for an opponent.",
@@ -555,6 +570,7 @@ def open_play(request):
         lichess_url=lichess_res["spectate_url"],
         white_url=lichess_res["white_url"],
         black_url=lichess_res["black_url"],
+        open_creator_color=creator_color,
     )
 
     if not user:
@@ -577,24 +593,19 @@ def open_play(request):
 
 
 def _join_open_match(candidate, user):
-    if candidate.player_white_id is not None and candidate.player_black_id is None:
+    creator_color = _resolve_creator_color(candidate)
+    if creator_color == "white":
         join_color = "black"
         play_url = candidate.black_url or candidate.lichess_url
         opponent = candidate.player_white
         if user:
             candidate.player_black = user
-    elif candidate.player_black_id is not None and candidate.player_white_id is None:
+    else:
         join_color = "white"
         play_url = candidate.white_url or candidate.lichess_url
         opponent = candidate.player_black
         if user:
             candidate.player_white = user
-    else:
-        join_color = "black"
-        play_url = candidate.black_url or candidate.lichess_url
-        opponent = candidate.player_white
-        if user:
-            candidate.player_black = user
 
     tc = candidate.time_control or "10+0"
     candidate.status = "LIVE"
