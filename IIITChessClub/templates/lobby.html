@@ -2006,7 +2006,7 @@
               <span>Increment (seconds)</span>
               <strong id="chub-inc-val">2</strong>
             </div>
-            <input type="range" id="chub-inc-range" class="chub-range" min="0" max="180" value="2">
+            <input type="range" id="chub-inc-range" class="chub-range" min="0" max="60" value="2">
           </div>
         </div>
 
@@ -2908,7 +2908,7 @@
         if (presetTc && String(presetTc).includes('+')) {
           const [pm, pi] = String(presetTc).split('+');
           if (chubMinRange) chubMinRange.value = String(Math.max(1, Math.min(180, Number(pm) || 3)));
-          if (chubIncRange) chubIncRange.value = String(Math.max(0, Math.min(180, Number(pi) || 0)));
+          if (chubIncRange) chubIncRange.value = String(Math.max(0, Math.min(60, Number(pi) || 0)));
           syncChubClockUI();
         }
         renderChubDynamicLists();

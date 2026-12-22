@@ -46,7 +46,8 @@ class SharedLichessClientTests(TestCase):
     def test_parse_time_control_and_url_builders(self):
         self.assertEqual(parse_time_control("5+3"), (5, 3, 300, "5+3"))
         self.assertEqual(parse_time_control(" 10+0 "), (10, 0, 600, "10+0"))
-        for bad in ("bad", "0+0", "181+0", "5+200", "5-3"):
+        self.assertEqual(parse_time_control("5+60"), (5, 60, 300, "5+60"))
+        for bad in ("bad", "0+0", "181+0", "5+61", "5+200", "5-3"):
             with self.assertRaises(ValueError):
                 parse_time_control(bad)
 

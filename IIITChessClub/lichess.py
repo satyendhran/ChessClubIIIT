@@ -24,6 +24,8 @@ except Exception:
 
 from django.core.cache import cache
 
+from .lichess_limits import back_off, begin_request, end_request
+
 logger = logging.getLogger(__name__)
 
 LICHESS_SITE_BASE = "https://lichess.org"
@@ -97,8 +99,8 @@ def parse_time_control(raw_value: str | None, default: str = "10+0") -> tuple[in
     increment_seconds = int(match.group(2))
     if base_minutes < 1 or base_minutes > 180:
         raise ValueError("Base time must be between 1 and 180 minutes.")
-    if increment_seconds < 0 or increment_seconds > 180:
-        raise ValueError("Increment must be between 0 and 180 seconds.")
+    if increment_seconds < 0 or increment_seconds > 60:
+        raise ValueError("Increment must be between 0 and 60 seconds.")
 
     normalized = f"{base_minutes}+{increment_seconds}"
     return base_minutes, increment_seconds, base_minutes * 60, normalized
@@ -211,6 +213,13 @@ def request_json(
 
     request = Request(url, data=encoded_body, headers=req_headers, method=method_upper)
 
+    token = begin_request()
+    if token is None:
+        return _error_result(
+            "rate_limited",
+            "Lichess requests are temporarily paused. Please try again shortly.",
+        )
+
     try:
         with urlopen(request, timeout=timeout, context=_SSL_CONTEXT) as response:
             raw_body = response.read(LICHESS_MAX_RESPONSE_BYTES).decode("utf-8")
@@ -225,6 +234,7 @@ def request_json(
         if exc.code == 404:
             result = _error_result("not_found", "Lichess resource not found.")
         elif exc.code == 429:
+            back_off()
             logger.warning("Lichess API rate limit hit for url=%s", url)
             result = _error_result(
                 "rate_limited",
@@ -248,6 +258,8 @@ def request_json(
         if method_upper == "GET" and cache_key and error_ttl:
             cache.set(cache_key, result, error_ttl)
         return result
+    finally:
+        end_request(token)
 
 
 def create_open_challenge(
