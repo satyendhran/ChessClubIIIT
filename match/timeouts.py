@@ -7,11 +7,18 @@ from .models import Match
 
 
 def finish_match_on_time(match: Match, loser: str, now=None) -> bool:
+    if match.lichess_game_id or match.lichess_url:
+        return False
     now = now or timezone.now()
     result = '0-1' if loser == 'white' else '1-0'
     clock = match.effective_clock_state(now=now)
     with transaction.atomic():
-        updated = Match.objects.filter(pk=match.pk, status='LIVE').update(
+        updated = Match.objects.filter(
+            pk=match.pk,
+            status='LIVE',
+            lichess_game_id='',
+            lichess_url='',
+        ).update(
             status='END',
             result=result,
             end_time=now,
@@ -36,7 +43,13 @@ def enforce_expired_clocks(limit: int = 200) -> int:
     expired = 0
     matches = (
         Match.objects
-        .filter(status='LIVE', player_white__isnull=False, player_black__isnull=False)
+        .filter(
+            status='LIVE',
+            player_white__isnull=False,
+            player_black__isnull=False,
+            lichess_game_id='',
+            lichess_url='',
+        )
         .select_related('player_white', 'player_black')
         .order_by('start_time')[:limit]
     )

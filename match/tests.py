@@ -300,6 +300,49 @@ class MatchCoreTests(TestCase):
         self.assertEqual(match.result, '0-1')
         self.assertEqual(match.white_time_ms, 0)
 
+    def test_timeout_sweep_excludes_lichess_games_before_limit(self):
+        from .timeouts import finish_match_on_time
+
+        lichess_match = Match.objects.create(
+            player_white=self.white,
+            player_black=self.black,
+            status='LIVE',
+            start_time=timezone.now() - timedelta(seconds=10),
+            current_fen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+            white_time_ms=1000,
+            black_time_ms=600000,
+            lichess_game_id='live1234',
+            lichess_url='https://lichess.org/live1234',
+        )
+        local_match = Match.objects.create(
+            player_white=self.white,
+            player_black=self.black,
+            status='LIVE',
+            start_time=timezone.now() - timedelta(seconds=3),
+            current_fen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+            white_time_ms=1000,
+            black_time_ms=600000,
+        )
+
+        # Older Lichess match must be excluded BEFORE applying limit=1
+        expired = enforce_expired_clocks(limit=1)
+        lichess_match.refresh_from_db()
+        local_match.refresh_from_db()
+
+        self.assertEqual(expired, 1)
+        self.assertEqual(local_match.status, 'END')
+        self.assertEqual(local_match.result, '0-1')
+        self.assertEqual(local_match.white_time_ms, 0)
+        self.assertEqual(lichess_match.status, 'LIVE')
+        self.assertEqual(lichess_match.result, '*')
+        self.assertEqual(lichess_match.white_time_ms, 1000)
+
+        # Direct call guard must also refuse to finish a Lichess game on time
+        self.assertFalse(finish_match_on_time(lichess_match, 'white'))
+        lichess_match.refresh_from_db()
+        self.assertEqual(lichess_match.status, 'LIVE')
+        self.assertEqual(lichess_match.result, '*')
+
     def test_lobby_api_returns_bounded_payload_shape(self):
         Match.objects.create(player_white=self.white, status='WAIT')
         Match.objects.create(
