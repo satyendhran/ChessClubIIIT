@@ -151,11 +151,12 @@ def update_lichess_profile(request):
         profile_obj.save(update_fields=["lichess"])
         if old_username:
             invalidate_lichess_cache(old_username)
-        msg = "Lichess account unlinked." if old_username else "No Lichess account is linked."
+        msg = "Lichess handle removed." if old_username else "No Lichess handle is saved."
         if _wants_json(request):
             return JsonResponse({
                 "ok": True,
                 "linked": False,
+                "ownership_verified": False,
                 "lichess_username": None,
                 "message": msg,
                 "data": None,
@@ -163,7 +164,8 @@ def update_lichess_profile(request):
         messages.success(request, msg)
         return redirect(redirect_url)
 
-    lichess_result = fetch_lichess_profile(normalized, force_refresh=True)
+    # Saving a handle uses the public cache. Only manual refresh bypasses it.
+    lichess_result = fetch_lichess_profile(normalized)
     if not lichess_result["ok"] and lichess_result["error"] in {"not_found", "disabled"}:
         error_msg = (
             f"No public Lichess account found for '{normalized}'."
@@ -184,11 +186,12 @@ def update_lichess_profile(request):
         invalidate_lichess_cache(old_username)
 
     if lichess_result["ok"]:
-        msg = f"Linked Lichess account @{canonical_username}."
+        msg = f"Saved @{canonical_username} as your self-reported Lichess handle."
         if _wants_json(request):
             return JsonResponse({
                 "ok": True,
                 "linked": True,
+                "ownership_verified": False,
                 "lichess_username": canonical_username,
                 "message": msg,
                 "data": lichess_result,
@@ -196,13 +199,14 @@ def update_lichess_profile(request):
         messages.success(request, msg)
     else:
         warning_msg = (
-            f"Saved @{canonical_username}, but Lichess couldn't be verified right now. "
-            "Public data will load once Lichess responds."
+            f"Saved @{canonical_username} as your self-reported Lichess handle. "
+            + lichess_result["message"]
         )
         if _wants_json(request):
             return JsonResponse({
                 "ok": True,
                 "linked": True,
+                "ownership_verified": False,
                 "lichess_username": canonical_username,
                 "warning": warning_msg,
                 "data": lichess_result,
@@ -223,6 +227,7 @@ def api_user_lichess(request, username):
         return JsonResponse({
             "username": user.username,
             "linked": False,
+            "ownership_verified": False,
             "lichess_username": None,
             "data": None,
         })
@@ -241,6 +246,7 @@ def api_user_lichess(request, username):
     return JsonResponse({
         "username": user.username,
         "linked": True,
+        "ownership_verified": False,
         "lichess_username": profile_obj.lichess,
         "refreshed": force_refresh,
         "data": data,

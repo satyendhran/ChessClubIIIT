@@ -428,6 +428,7 @@
       </div>
 
       {% if profile.lichess %}
+        <p class="lichess-help">Self-reported Lichess handle. Lichess provides public stats. The club does not verify account ownership.</p>
         {% if lichess_data and lichess_data.ok %}
           {% if lichess_data.ratings %}
           <div class="lichess-ratings-grid">
@@ -513,7 +514,7 @@
             {% endif %}
           </div>
           <div class="lichess-footer">
-            <span>Linked handle: @{{ profile.lichess }}</span>
+            <span>Handle: @{{ profile.lichess }}</span>
             <a href="https://lichess.org/@/{{ profile.lichess|urlencode }}" target="_blank" rel="noopener noreferrer" class="lichess-link">
               Open on Lichess &rarr;
             </a>
@@ -525,14 +526,14 @@
           <form method="post" action="{% url 'update_lichess_profile' %}">
             {% csrf_token %}
             <label for="lichess-username-input" style="font-size:0.85rem;font-weight:600;color:var(--text);">
-              Update or unlink Lichess account (optional)
+              Optional Lichess handle
             </label>
             <div class="lichess-form">
               <input type="text" id="lichess-username-input" name="lichess" class="text-input"
                      value="{{ profile.lichess }}" maxlength="128"
                      placeholder="Lichess username or https://lichess.org/@/username" autocomplete="off">
               <button type="submit" name="action" value="save" class="btn btn-primary">Save</button>
-              <button type="submit" name="action" value="unlink" class="btn btn-danger-outline">Unlink</button>
+              <button type="submit" name="action" value="unlink" class="btn btn-danger-outline">Remove handle</button>
             </div>
             <div class="lichess-help">
               Optional. Accepts a Lichess username (2–30 characters) or profile URL. Only public Lichess data is displayed.
@@ -542,7 +543,7 @@
         {% endif %}
       {% else %}
         <p style="font-size:0.9rem;margin-bottom:0.5rem;">
-          Link your optional Lichess username to display public ratings, game counts, and profile info on your club profile.
+          Add a Lichess handle to show public ratings and game counts. Anyone can see the handle you enter.
         </p>
         <form method="post" action="{% url 'update_lichess_profile' %}">
           {% csrf_token %}
@@ -550,10 +551,10 @@
             <input type="text" id="lichess-link-input" name="lichess" class="text-input"
                    maxlength="128"
                    placeholder="Lichess username or https://lichess.org/@/username" autocomplete="off">
-            <button type="submit" name="action" value="save" class="btn btn-primary">Link Lichess Account</button>
+            <button type="submit" name="action" value="save" class="btn btn-primary">Save handle</button>
           </div>
           <div class="lichess-help">
-            Optional. Only public Lichess data is fetched—no password or OAuth login required.
+            Optional. We label the handle as self-reported. The club does not verify account ownership.
           </div>
         </form>
       {% endif %}
