@@ -119,7 +119,7 @@ def sync_live_lichess_matches(limit=20, force=False):
     live_matches = (
         Match.objects.filter(status="LIVE")
         .exclude(lichess_game_id="")
-        .only("id", "lichess_game_id", "status", "result", "end_time")
+        .only("id", "lichess_game_id", "status", "result", "end_time", "player_white_id", "player_black_id")
         .order_by("-start_time")[:limit]
     )
     for match in live_matches:
@@ -131,6 +131,12 @@ def sync_live_lichess_matches(limit=20, force=False):
             match.result = status_data.get("result") or "*"
             match.end_time = timezone.now()
             match.save(update_fields=["status", "result", "end_time"])
+            try:
+                from .services import sync_tournament_match
+
+                sync_tournament_match(match)
+            except Exception as exc:
+                logger.warning("Failed to sync tournament match for match=%s: %s", match.id, exc)
             updated += 1
         elif status_data.get("is_aborted"):
             match.status = "END"

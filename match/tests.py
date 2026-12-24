@@ -525,14 +525,29 @@ class LichessChallengeFlowTests(TestCase):
 
     @patch('match.views.fetch_game_status')
     def test_sync_marks_finished_lichess_match_ended(self, mock_status):
+        from tournaments.models import Tournament, TournamentMatch
         from .views import sync_live_lichess_matches
 
+        tournament = Tournament.objects.create(
+            name='Sync Test Cup',
+            start_date=timezone.now().date(),
+            mode='ONLINE',
+        )
         match = Match.objects.create(
             player_white=self.alice,
             player_black=self.bob,
             status='LIVE',
             lichess_game_id='done1234',
             lichess_url='https://lichess.org/done1234',
+        )
+        pairing = TournamentMatch.objects.create(
+            tournament=tournament,
+            round_number=1,
+            player1=self.alice,
+            player2=self.bob,
+            white_player=self.alice,
+            live_match=match,
+            result='PENDING',
         )
         mock_status.return_value = {
             'ok': True,
@@ -544,8 +559,10 @@ class LichessChallengeFlowTests(TestCase):
         updated = sync_live_lichess_matches(force=True)
         self.assertEqual(updated, 1)
         match.refresh_from_db()
+        pairing.refresh_from_db()
         self.assertEqual(match.status, 'END')
         self.assertEqual(match.result, '0-1')
+        self.assertEqual(pairing.result, 'PLAYER2')
 
     @patch('match.views.create_open_challenge')
     def test_open_play_creates_then_matches_same_time_control_with_opposite_color(self, mock_open):
