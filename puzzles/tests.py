@@ -121,7 +121,7 @@ class LichessTests(TestCase):
         self.assertEqual(readable_theme("backRankMate"), "Back rank mate")
 
     def test_lichess_down_gives_no_puzzle(self):
-        with patch("puzzles.lichess.urlopen", side_effect=URLError("down")):
+        with patch("IIITChessClub.lichess.urlopen", side_effect=URLError("down")):
             self.assertIsNone(download_puzzle("daily"))
 
 

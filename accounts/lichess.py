@@ -1,14 +1,11 @@
-import json
 import logging
 import re
 from datetime import datetime, timezone
-from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlparse
-from urllib.request import Request, urlopen
 
 from django.core.cache import cache
 
-from IIITChessClub.lichess_limits import back_off, begin_request, end_request
+from IIITChessClub.lichess import request_json
 
 logger = logging.getLogger(__name__)
 
@@ -250,66 +247,57 @@ def fetch_lichess_profile(raw_username, *, force_refresh=False, timeout=LICHESS_
             return cached
 
     url = f"{LICHESS_API_BASE}{quote(username, safe='')}"
-    request = Request(
+    response = request_json(
         url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": LICHESS_USER_AGENT,
-        },
+        method="GET",
+        headers={"User-Agent": LICHESS_USER_AGENT},
+        timeout=timeout,
     )
 
-    request_token = begin_request()
-    if not request_token:
-        return _error_result(
-            username, "rate_limited", "Lichess requests are busy. Please try again shortly."
-        )
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            raw_body = response.read(LICHESS_MAX_RESPONSE_BYTES).decode("utf-8")
-        payload = json.loads(raw_body)
-        result = normalize_lichess_payload(payload, username)
-        if result["disabled"]:
+    if response["ok"]:
+        try:
+            result = normalize_lichess_payload(response["data"], username)
+        except ValueError as exc:
+            logger.warning("Lichess API error for username=%s: %s", username, exc)
             result = _error_result(
-                result["username"],
-                "disabled",
-                "This Lichess account has been closed.",
+                username,
+                "unavailable",
+                "Unable to reach Lichess right now. Please try again later.",
             )
-            cache.set(key, result, LICHESS_NOT_FOUND_TTL)
+            cache.set(key, result, LICHESS_ERROR_TTL)
         else:
-            cache.set(key, result, LICHESS_CACHE_TTL)
-            if result["username"].lower() != username.lower():
-                cache.set(_cache_key(result["username"]), result, LICHESS_CACHE_TTL)
-    except HTTPError as exc:
-        if exc.code == 404:
+            if result["disabled"]:
+                result = _error_result(
+                    result["username"],
+                    "disabled",
+                    "This Lichess account has been closed.",
+                )
+                cache.set(key, result, LICHESS_NOT_FOUND_TTL)
+            else:
+                cache.set(key, result, LICHESS_CACHE_TTL)
+                if result["username"].lower() != username.lower():
+                    cache.set(_cache_key(result["username"]), result, LICHESS_CACHE_TTL)
+    else:
+        error_code = response.get("error", "unavailable")
+        if error_code == "not_found":
             result = _error_result(username, "not_found", "Lichess user not found.")
             cache.set(key, result, LICHESS_NOT_FOUND_TTL)
-        elif exc.code == 429:
-            back_off()
+        elif error_code == "rate_limited":
             logger.warning("Lichess API rate limit hit for username=%s", username)
             result = _error_result(
                 username,
                 "rate_limited",
-                "Lichess API rate limit reached. Please try again shortly.",
+                response.get("message") or "Lichess API rate limit reached. Please try again shortly.",
             )
             cache.set(key, result, LICHESS_ERROR_TTL)
         else:
-            logger.warning("Lichess API HTTP %s for username=%s", exc.code, username)
+            logger.warning("Lichess API error for username=%s: %s", username, response.get("message"))
             result = _error_result(
                 username,
                 "unavailable",
-                "Unable to load Lichess profile data right now.",
+                response.get("message") or "Unable to load Lichess profile data right now.",
             )
             cache.set(key, result, LICHESS_ERROR_TTL)
-    except (URLError, TimeoutError, OSError, ValueError) as exc:
-        logger.warning("Lichess API error for username=%s: %s", username, exc)
-        result = _error_result(
-            username,
-            "unavailable",
-            "Unable to reach Lichess right now. Please try again later.",
-        )
-        cache.set(key, result, LICHESS_ERROR_TTL)
-    finally:
-        end_request(request_token)
 
     if force_refresh:
         cache.set(_refresh_cooldown_key(username), True, LICHESS_REFRESH_COOLDOWN)
