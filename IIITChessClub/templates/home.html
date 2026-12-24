@@ -381,7 +381,7 @@
             <h1 class="hero-headline">Think deeper.<br>Play sharper.</h1>
 
             <p class="hero-copy">
-              The official chess community at IIIT Hyderabad. Play live club games, enter rated Swiss tournaments, link your Lichess profile, and track campus standings.
+              The official chess community at IIIT Hyderabad. Play live club games, enter rated Swiss tournaments, share your Lichess handle, and track campus standings.
             </p>
 
             <div class="hero-actions">
@@ -414,7 +414,7 @@
               <a href="{% if request.user.is_authenticated %}{% url 'user_profile' request.user.username %}{% else %}{% url 'profile' %}{% endif %}" class="quick-route">
                 <div>
                   <strong>Lichess Profile Integration</strong>
-                  <span>Link a username to display public ratings and stats</span>
+                  <span>Add a handle to display public ratings and stats</span>
                 </div>
                 <span class="quick-route-arrow" aria-hidden="true">&rarr;</span>
               </a>
@@ -559,7 +559,7 @@
           <ul class="about-list">
             <li>Monthly Swiss style tournaments</li>
             <li>Real-time online board with validated moves and clocks</li>
-            <li>Optional Lichess username linking on player profiles</li>
+            <li>Optional self-reported Lichess handles</li>
             <li>Campus ELO rating tracking and leaderboard</li>
           </ul>
         </div>

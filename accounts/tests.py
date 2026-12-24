@@ -311,6 +311,7 @@ class LichessProfileViewTests(TestCase):
         )
         self.alice.profile.refresh_from_db()
         self.assertEqual(self.alice.profile.lichess, "DrNykterstein")
+        self.assertContains(response, "Self-reported Lichess handle")
         self.assertContains(response, "3200")
         self.assertContains(response, '2800<span title="Provisional rating">?</span>')
         self.assertContains(response, "GM")
@@ -388,6 +389,7 @@ class LichessProfileViewTests(TestCase):
         )
         self.assertEqual(unlink_resp.status_code, 200)
         self.assertFalse(unlink_resp.json()["linked"])
+        self.assertFalse(unlink_resp.json()["ownership_verified"])
         self.alice.profile.refresh_from_db()
         self.assertIsNone(self.alice.profile.lichess)
 
@@ -439,7 +441,8 @@ class LichessProfileViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertTrue(payload["ok"])
-        self.assertIn("warning", payload)
+        self.assertIn("self-reported", payload["warning"])
+        self.assertFalse(payload["ownership_verified"])
         self.alice.profile.refresh_from_db()
         self.assertEqual(self.alice.profile.lichess, "AliceLichess")
 
@@ -447,6 +450,40 @@ class LichessProfileViewTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Unable to reach Lichess right now.")
         self.assertContains(page, "https://lichess.org/@/AliceLichess")
+
+    @patch("accounts.lichess.urlopen")
+    def test_public_stats_do_not_verify_ownership_or_require_a_second_lookup(self, mock_urlopen):
+        mock_urlopen.return_value = _MockHTTPResponse(_sample_lichess_payload())
+        self.client.force_login(self.alice)
+        for handle in ("drnykterstein", "@DrNykterstein"):
+            response = self.client.post(
+                reverse("update_lichess_profile"),
+                {"lichess": handle},
+                HTTP_ACCEPT="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.json()["ownership_verified"])
+            self.assertTrue(response.json()["data"]["ok"])
+        self.client.logout()
+        page = self.client.get(reverse("user_profile", args=[self.alice.username]))
+        self.assertContains(page, "Self-reported Lichess handle")
+        self.assertNotContains(page, 'id="lichess-manage-panel"')
+        public = self.client.get(reverse("api_user_lichess", args=[self.alice.username]))
+        self.assertFalse(public.json()["ownership_verified"])
+        self.assertEqual(mock_urlopen.call_count, 1)
+
+    @patch("accounts.views.fetch_lichess_profile")
+    def test_rate_limit_preserves_public_handle_disclosure(self, mock_fetch):
+        mock_fetch.return_value = {
+            "ok": False, "error": "rate_limited", "message": "Please try again shortly.",
+        }
+        self.client.force_login(self.alice)
+        response = self.client.post(
+            reverse("update_lichess_profile"), {"lichess": "AliceChess"}, follow=True,
+        )
+        self.assertContains(response, "Self-reported Lichess handle")
+        self.assertContains(response, "Please try again shortly.")
+        self.assertContains(response, "Remove handle")
 
     def test_unlinked_profile_visibility_for_owner_and_visitor(self):
         self.client.force_login(self.alice)
