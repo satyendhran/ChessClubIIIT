@@ -1,15 +1,12 @@
 import io
-import json
 import logging
 import re
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 import chess
 import chess.pgn
 from django.core.cache import cache
 
-from IIITChessClub.lichess_limits import back_off, begin_request, end_request
+from IIITChessClub.lichess import request_json
 
 logger = logging.getLogger(__name__)
 
@@ -45,26 +42,20 @@ def puzzle_cache_key(puzzle_id):
 
 
 def download_puzzle(path):
-    request = Request(
+    response = request_json(
         LICHESS_PUZZLE_API + path,
-        headers={"Accept": "application/json", "User-Agent": "ChessClubIIIT"},
+        method="GET",
+        headers={"User-Agent": "ChessClubIIIT"},
+        timeout=5,
     )
-    request_token = begin_request()
-    if not request_token:
+    if not response["ok"]:
+        logger.warning("Could not load Lichess puzzle %r: %s", path, response.get("message"))
         return None
     try:
-        with urlopen(request, timeout=5) as response:
-            return read_puzzle(json.load(response))
-    except HTTPError as error:
-        if error.code == 429:
-            back_off()
-        logger.warning("Could not load Lichess puzzle %r: HTTP %s", path, error.code)
-        return None
-    except (URLError, OSError, ValueError, KeyError, TypeError) as error:
+        return read_puzzle(response["data"])
+    except (ValueError, KeyError, TypeError) as error:
         logger.warning("Could not load Lichess puzzle %r: %s", path, error)
         return None
-    finally:
-        end_request(request_token)
 
 
 def read_puzzle(data):

@@ -159,7 +159,7 @@ class LichessServiceTests(TestCase):
         with self.assertRaises(ValueError):
             normalize_lichess_payload(["not", "a", "dict"], "alice")
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_fetch_lichess_profile_caches_and_tracks_cooldown(self, mock_urlopen):
         mock_urlopen.return_value = _MockHTTPResponse(_sample_lichess_payload())
 
@@ -180,14 +180,14 @@ class LichessServiceTests(TestCase):
         fetch_lichess_profile("drnykterstein")
         self.assertEqual(mock_urlopen.call_count, 3)
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_fetch_lichess_profile_invalid_username_skips_network(self, mock_urlopen):
         result = fetch_lichess_profile("../bad")
         self.assertFalse(result["ok"])
         self.assertEqual(result["error"], "invalid_username")
         self.assertEqual(mock_urlopen.call_count, 0)
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_fetch_lichess_profile_caches_404_and_handles_http_errors(self, mock_urlopen):
         mock_urlopen.side_effect = HTTPError(
             url="https://lichess.org/api/user/missing",
@@ -243,7 +243,7 @@ class LichessServiceTests(TestCase):
         self.assertFalse(timed_out["ok"])
         self.assertEqual(timed_out["error"], "unavailable")
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_fetch_lichess_profile_handles_malformed_and_non_dict_json(self, mock_urlopen):
         mock_urlopen.return_value = _MockHTTPResponse(b"{not-json")
         with self.assertLogs("accounts.lichess", level="WARNING"):
@@ -258,7 +258,7 @@ class LichessServiceTests(TestCase):
         self.assertFalse(non_dict["ok"])
         self.assertEqual(non_dict["error"], "unavailable")
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_fetch_lichess_profile_rejects_disabled_and_closed_accounts(self, mock_urlopen):
         mock_urlopen.return_value = _MockHTTPResponse(_sample_lichess_payload(disabled=True))
         result = fetch_lichess_profile("closedacct")
@@ -458,7 +458,7 @@ class LichessProfileViewTests(TestCase):
         self.assertEqual(other_page.status_code, 200)
         self.assertNotContains(other_page, 'id="lichess-section"')
 
-    @patch("accounts.lichess.urlopen")
+    @patch("IIITChessClub.lichess.urlopen")
     def test_api_user_lichess_refresh_permissions_and_cooldown(self, mock_urlopen):
         mock_urlopen.return_value = _MockHTTPResponse(_sample_lichess_payload())
 
