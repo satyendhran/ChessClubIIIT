@@ -368,7 +368,6 @@
   </header>
 
   <main>
-    <!-- Hero -->
     <section class="home-hero">
       <div class="container">
         <div class="hero-grid">
@@ -404,6 +403,13 @@
                 </div>
                 <span class="quick-route-arrow" aria-hidden="true">&rarr;</span>
               </a>
+              <a href="{% url 'daily_puzzle' %}" class="quick-route">
+                <div>
+                  <strong>Daily Puzzle</strong>
+                  <span>Solve today's Lichess puzzle with move hints</span>
+                </div>
+                <span class="quick-route-arrow" aria-hidden="true">&rarr;</span>
+              </a>
               <a href="{% url 'tournaments' %}" class="quick-route">
                 <div>
                   <strong>Tournaments</strong>
@@ -431,7 +437,6 @@
       </div>
     </section>
 
-    <!-- Metrics Strip -->
     <section class="metrics-band">
       <div class="container">
         <div class="metrics-grid">
@@ -455,7 +460,6 @@
       </div>
     </section>
 
-    <!-- Featured Event + Top Ratings -->
     <section class="home-section">
       <div class="container">
         <div class="split-grid">
@@ -512,7 +516,6 @@
             {% endif %}
           </div>
 
-          <!-- Top Campus Ratings -->
           <div class="standings-panel">
             <div class="standings-head">
               <h2>Top Campus Ratings</h2>
@@ -543,7 +546,6 @@
       </div>
     </section>
 
-    <!-- About -->
     <section class="about-band">
       <div class="container">
         <div class="about-grid">
@@ -576,6 +578,7 @@
         </div>
         <div class="footer-links">
           <a href="{% url 'home' %}">Home</a>
+          <a href="{% url 'daily_puzzle' %}">Puzzle</a>
           <a href="{% url 'leaderboard' %}">Leaderboard</a>
           <a href="{% url 'tournaments' %}">Tournaments</a>
           <a href="{% url 'profile' %}">Profiles</a>

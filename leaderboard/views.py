@@ -1,31 +1,28 @@
-from django.conf import settings
-from django.shortcuts import render, redirect
-from django.db import transaction
+from django.shortcuts import render
 
-from accounts.models import User
+from accounts.models import UserProfile
+from accounts.rankings import CLUB_RANKING_ORDER, iter_ranked_profiles
+
 
 def leaderboard(request):
-    users = User.objects.all().order_by('-profile__rating')
+    profiles = (
+        UserProfile.objects
+        .select_related("user")
+        .order_by(*CLUB_RANKING_ORDER)
+    )
     leaderboard_data = []
-    with transaction.atomic():
-        for index, user in enumerate(users, start=1):
-            profile = user.profile
-            current_rank = index
-            
-            if profile.rank != current_rank:
-                profile.last_rank = profile.rank or current_rank
-                profile.rank = current_rank
-                profile.save(update_fields=['rank', 'last_rank'])
-                
-            rank_change = (profile.last_rank or current_rank) - current_rank
+    for profile, current_rank in iter_ranked_profiles(profiles):
+        baseline_rank = profile.last_rank if profile.last_rank > 0 else current_rank
+        rank_change = baseline_rank - current_rank
 
-            leaderboard_data.append({
-                "user": user,
-                "current_rank": current_rank,
-                "rank_change": rank_change,
-                "moved_up": current_rank < profile.last_rank,
-                "moved_down": current_rank > profile.last_rank,
-                "rating_change": profile.rating - profile.last_rating,
-            })
+        leaderboard_data.append({
+            "user": profile.user,
+            "current_rank": current_rank,
+            "rank_change": rank_change,
+            "moved_up": rank_change > 0,
+            "moved_down": rank_change < 0,
+            "rating_change": profile.rating - profile.last_rating,
+        })
     return render(request, 'leaderboard.html', {"leaderboard": leaderboard_data})
+
     

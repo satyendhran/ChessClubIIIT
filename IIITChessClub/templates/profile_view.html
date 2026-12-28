@@ -316,6 +316,7 @@
         <a href="{% url 'home' %}" class="nav-logo">Chess Club IIITH</a>
         <ul class="nav-links">
           <li><a href="{% url 'home' %}" class="nav-link">Home</a></li>
+          <li><a href="{% url 'daily_puzzle' %}" class="nav-link">Puzzle</a></li>
           <li><a href="{% url 'leaderboard' %}" class="nav-link">Leaderboard</a></li>
           <li><a href="{% url 'tournaments' %}" class="nav-link">Tournaments</a></li>
           <li><a href="{% url 'newsletters' %}" class="nav-link">Newsletters</a></li>
@@ -339,7 +340,6 @@
     {% endfor %}
     {% endif %}
 
-    <!-- Profile Identity Header -->
     <section class="profile-header-band">
       <div class="profile-header-top">
         <div class="profile-identity">
@@ -392,7 +392,6 @@
       </div>
     </section>
 
-    <!-- Lichess Public Profile Integration -->
     {% if profile.lichess or is_own_profile %}
     <section class="lichess-panel" id="lichess-section">
       <div class="lichess-header">
@@ -562,9 +561,7 @@
     </section>
     {% endif %}
 
-    <!-- Content Grid -->
     <div class="grid grid-2">
-      <!-- Recent Matches -->
       <section class="card">
         <div class="section-heading">
           <span>Recent Matches</span>
@@ -593,7 +590,6 @@
         </div>
       </section>
 
-      <!-- Tournament History -->
       <section class="card">
         <div class="section-heading">
           <span>Tournament History</span>
@@ -641,7 +637,6 @@
     </section>
     {% endif %}
 
-    <!-- Rating History Graph -->
     <section class="card mt-6">
       <div class="section-heading">
         <span>Club Rating History</span>

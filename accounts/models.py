@@ -4,7 +4,6 @@ from django.db import transaction
 from django.db.models import Q
 
 class User(AbstractUser):
-    
     def __str__(self):
         return f"{self.username}"
 
@@ -91,22 +90,36 @@ class UserProfile(models.Model):
     
     def save(self, *args, **kwargs):
         from django.utils import timezone
-        with transaction.atomic():
-            changed = False
-            if self.pk:
-                old = UserProfile.objects.select_for_update().get(pk=self.pk)
-                if old.rating != self.rating:
-                    self.last_rating = old.rating
-                    changed = True
-            else:
-                self.last_rating = self.rating
-                changed = True
+        from .rankings import recalculate_club_ranks, sqlite_write_guard
 
-            super().save(*args, **kwargs)
-            if changed:
-                history = self.rating_history if isinstance(self.rating_history, list) else []
-                history.append({'date': str(timezone.now().date()), 'rating': self.rating})
-                UserProfile.objects.filter(pk=self.pk).update(rating_history=history)
+        recalculate_ranks = kwargs.pop("recalculate_ranks", True)
+        update_fields = kwargs.get("update_fields")
+        with sqlite_write_guard():
+            with transaction.atomic():
+                changed = False
+                if self.pk:
+                    old = UserProfile.objects.select_for_update().get(pk=self.pk)
+                    if old.rating != self.rating:
+                        self.last_rating = old.rating
+                        changed = True
+                    if update_fields is None or (
+                        "rank" not in update_fields and "last_rank" not in update_fields
+                    ):
+                        self.rank = old.rank
+                        self.last_rank = old.last_rank
+                else:
+                    self.last_rating = self.rating
+                    changed = True
+
+                super().save(*args, **kwargs)
+                if changed:
+                    history = self.rating_history if isinstance(self.rating_history, list) else []
+                    history.append({'date': str(timezone.now().date()), 'rating': self.rating})
+                    UserProfile.objects.filter(pk=self.pk).update(rating_history=history)
+                    if recalculate_ranks:
+                        updated_map = recalculate_club_ranks()
+                        if self.pk in updated_map:
+                            self.rank, self.last_rank = updated_map[self.pk]
     
     @property
     def rating_change(self):

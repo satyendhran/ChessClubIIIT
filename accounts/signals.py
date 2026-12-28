@@ -9,4 +9,4 @@ User = get_user_model()
 def create_user_profile(sender, instance, created, **kwargs):
     """Create a UserProfile automatically when a new User is created."""
     if created:
-        UserProfile.objects.create(user=instance)
+        UserProfile.objects.get_or_create(user=instance)

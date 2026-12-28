@@ -28,9 +28,6 @@ urlpatterns = [
     path('tournaments/', include('tournaments.urls')),
     path('newsletters/', include('newsletters.urls')),
     path('login/', login, name='login'),
-    # path('match/', match, name='match'),
-    path("match/",include('match.urls')),
+    path("match/", include('match.urls')),
     path("puzzles/", include('puzzles.urls')),
 ]
-
-#handler404 = 'IIITChessClub.views.custom_404_view'

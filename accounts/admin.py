@@ -13,6 +13,11 @@ class UserAdmin(BaseUserAdmin):
     inlines = [UserProfileInline]
     list_filter = ('is_staff', 'is_superuser', 'groups')
 
+    def get_inline_instances(self, request, obj=None):
+        if obj is None:
+            return []
+        return super().get_inline_instances(request, obj)
+
     @admin.display(description="Display Name")
     def get_display_name(self, obj):
         return obj.display_name

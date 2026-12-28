@@ -564,3 +564,23 @@ class LichessProfileViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "https://lichess.org/@/AliceLichess")
         self.assertContains(response, "@AliceLichess")
+
+    def test_admin_add_user_does_not_duplicate_userprofile(self):
+        superuser = User.objects.create_superuser(
+            username="admin_test",
+            email="admin@example.com",
+            password="pw",
+        )
+        self.client.force_login(superuser)
+
+        response = self.client.post(
+            reverse("admin:accounts_user_add"),
+            {
+                "username": "created_in_admin",
+                "password1": "ComplexPass123!",
+                "password2": "ComplexPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        created = User.objects.get(username="created_in_admin")
+        self.assertIsNotNone(created.profile)

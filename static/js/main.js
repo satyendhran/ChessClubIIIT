@@ -51,7 +51,6 @@ class ThemeManager {
   }
 }
 
-// Countdown Timer
 class CountdownTimer {
   constructor(element, targetDate) {
     this.element = element;
@@ -97,7 +96,6 @@ class CountdownTimer {
   }
 }
 
-// Copy to Clipboard functionality
 function copyToClipboard(text, button) {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(() => {
@@ -139,7 +137,6 @@ function showCopyFeedback(button, message) {
   }, 2000);
 }
 
-// Smooth scrolling for anchor links
 function setupSmoothScrolling() {
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
@@ -300,7 +297,6 @@ function renderNewsletters() {
   }
 }
 
-// Initialize app
 document.addEventListener('DOMContentLoaded', function () {
   refreshIcons();
   const searchInput = document.getElementById("profile-search");
@@ -435,7 +431,6 @@ document.addEventListener('DOMContentLoaded', function () {
     searchInput.addEventListener("input", () => loadProfiles());
     ratingFilter.addEventListener("change", () => loadProfiles());
   }
-  // Initialize theme manager
   const themeManager = new ThemeManager();
   setupMobileNav();
   setupToastMessages();
@@ -599,6 +594,5 @@ class NotificationManager {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // initialize notifications
   new NotificationManager();
 });
