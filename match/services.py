@@ -108,27 +108,48 @@ def update_ratings(match, k_factor: int | None = None) -> dict | None:
     if getattr(match, "ratings_applied", False):
         return None
 
-    white = match.player_white
-    black = match.player_black
-    w_profile = white.profile
-    b_profile = black.profile
-
-    w_score, b_score = _result_to_scores(match.result)
-    w_k = get_fide_k_factor(w_profile.rating, count_rated_games(white, match)) if k_factor is None else k_factor
-    b_k = get_fide_k_factor(b_profile.rating, count_rated_games(black, match)) if k_factor is None else k_factor
-    w_delta = _elo_change(w_profile.rating, b_profile.rating, w_score, w_k)
-    b_delta = _elo_change(b_profile.rating, w_profile.rating, b_score, b_k)
-
-    w_profile.last_rating = w_profile.rating
-    b_profile.last_rating = b_profile.rating
-    w_profile.rating = max(100, w_profile.rating + w_delta)
-    b_profile.rating = max(100, b_profile.rating + b_delta)
-    w_profile.save(update_fields=["rating", "last_rating"])
-    b_profile.save(update_fields=["rating", "last_rating"])
-
+    from django.db import transaction
+    from accounts.models import UserProfile
+    from accounts.rankings import recalculate_club_ranks, sqlite_write_guard
     from .models import Match
 
-    Match.objects.filter(pk=match.pk).update(ratings_applied=True)
+    with sqlite_write_guard():
+        with transaction.atomic():
+            locked_match = Match.objects.select_for_update().get(pk=match.pk)
+            if locked_match.result in ("*", "") or not locked_match.player_white or not locked_match.player_black:
+                return None
+            if not getattr(locked_match, "is_rated", True) or getattr(locked_match, "ratings_applied", False):
+                return None
+
+            white = locked_match.player_white
+            black = locked_match.player_black
+            w_profile_id = white.profile.pk
+            b_profile_id = black.profile.pk
+            locked_profiles = {
+                p.pk: p
+                for p in UserProfile.objects.select_for_update()
+                .filter(pk__in=sorted({w_profile_id, b_profile_id}))
+                .order_by("pk")
+            }
+            w_profile = locked_profiles[w_profile_id]
+            b_profile = locked_profiles[b_profile_id]
+
+            w_score, b_score = _result_to_scores(locked_match.result)
+            w_k = get_fide_k_factor(w_profile.rating, count_rated_games(white, locked_match)) if k_factor is None else k_factor
+            b_k = get_fide_k_factor(b_profile.rating, count_rated_games(black, locked_match)) if k_factor is None else k_factor
+            w_delta = _elo_change(w_profile.rating, b_profile.rating, w_score, w_k)
+            b_delta = _elo_change(b_profile.rating, w_profile.rating, b_score, b_k)
+
+            w_profile.last_rating = w_profile.rating
+            b_profile.last_rating = b_profile.rating
+            w_profile.rating = max(100, w_profile.rating + w_delta)
+            b_profile.rating = max(100, b_profile.rating + b_delta)
+            w_profile.save(update_fields=["rating", "last_rating"], recalculate_ranks=False)
+            b_profile.save(update_fields=["rating", "last_rating"], recalculate_ranks=False)
+
+            Match.objects.filter(pk=locked_match.pk).update(ratings_applied=True)
+            match.ratings_applied = True
+            recalculate_club_ranks()
 
     return {
         "white_delta": w_delta,
