@@ -45,6 +45,9 @@
 
       {% if puzzle %}
       <div class="header-actions">
+        <a href="{% url 'puzzle_leaderboard' %}" class="round-button" aria-label="Puzzle leaderboard" data-tooltip="Puzzle leaderboard">
+          <span class="material-symbols-outlined" aria-hidden="true">leaderboard</span>
+        </a>
         <button type="button" class="round-button" id="flip-board" aria-label="Flip board" data-tooltip="Flip board">
           <span class="material-symbols-outlined" aria-hidden="true">swap_vert</span>
         </button>
@@ -142,6 +145,7 @@
           </div>
 
           <p class="puzzle-status" id="puzzle-status"></p>
+          <p class="score-note" id="score-note">{{ score_message }}</p>
 
           <div class="theme-chips">
             {% for theme in puzzle.themes %}<span class="theme-chip">{{ theme }}</span>{% endfor %}

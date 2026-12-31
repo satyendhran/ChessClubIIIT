@@ -16,6 +16,7 @@ class PuzzleBoard {
     this.popupElement = document.getElementById('move-popup');
     this.promotionPicker = document.getElementById('promotion-picker');
     this.moveListElement = document.getElementById('move-list');
+    this.scoreNoteElement = document.getElementById('score-note');
     this.topPlayerBar = document.getElementById('top-player');
     this.bottomPlayerBar = document.getElementById('bottom-player');
     this.urls = {
@@ -181,6 +182,7 @@ class PuzzleBoard {
       this.markMove(landingSquare, 'right');
       this.showPopup('Solved!', 'right');
       this.finish('Solved! Well played.', 'success');
+      this.showScoreNote(answer.score_message);
     } else {
       this.markMove(landingSquare, 'right');
       this.showPopup('Correct!', 'right');
@@ -230,6 +232,7 @@ class PuzzleBoard {
 
     this.drawings = [];
     this.selectedSquare = null;
+    this.showScoreNote(answer.score_message);
     this.showStatus('Playing the solution...', 'info');
     const remainingMoves = answer.solution.slice(this.puzzleMoves().length);
     for (const uci of remainingMoves) {
@@ -509,6 +512,10 @@ class PuzzleBoard {
     this.popupElement.hidden = false;
     clearTimeout(this.popupTimer);
     this.popupTimer = setTimeout(() => { this.popupElement.hidden = true; }, 1400);
+  }
+
+  showScoreNote(text) {
+    if (text) this.scoreNoteElement.textContent = text;
   }
 
   showStatus(text, kind) {
