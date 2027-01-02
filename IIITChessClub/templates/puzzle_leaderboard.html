@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="darkreader-lock">
+  <title>Puzzle Leaderboard — Chess Club IIITH</title>
+  <meta name="description" content="Club rankings for the daily and custom chess puzzles.">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="{% static 'css/puzzle.css' %}">
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+</head>
+
+<body class="puzzle-body">
+  <header class="navbar">
+    <div class="container">
+      <div class="nav-content">
+        <a href="{% url 'home' %}" class="nav-logo">Chess Club IIITH</a>
+        <ul class="nav-links">
+          <li><a href="{% url 'home' %}" class="nav-link">Home</a></li>
+          <li><a href="{% url 'daily_puzzle' %}" class="nav-link active" aria-current="page">Puzzle</a></li>
+          <li><a href="{% url 'leaderboard' %}" class="nav-link">Leaderboard</a></li>
+          <li><a href="{% url 'tournaments' %}" class="nav-link">Tournaments</a></li>
+          <li><a href="{% url 'newsletters' %}" class="nav-link">Newsletters</a></li>
+          <li><a href="{% url 'profile' %}" class="nav-link">Profiles</a></li>
+        </ul>
+        <div class="nav-controls">
+          <button class="theme-toggle" type="button" aria-label="Switch theme">Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="puzzle-page">
+    <div class="puzzle-header">
+      <div class="puzzle-heading">
+        <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Club puzzles</span>
+        <h1>Puzzle Leaderboard</h1>
+      </div>
+      <a href="{% url 'daily_puzzle' %}" class="pill-button">
+        <span class="material-symbols-outlined" aria-hidden="true">extension</span>
+        Play today's puzzle
+      </a>
+    </div>
+
+    <div class="puzzle-grid">
+      <section class="panel standings-panel">
+        <div class="panel-heading">
+          <h2>Standings</h2>
+          <div class="segmented" role="tablist" aria-label="Time period">
+            {% for key, label in periods.items %}
+            <a href="?board={{ board }}&period={{ key }}" class="segment{% if key == period %} active{% endif %}"
+              {% if key == period %}aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Puzzle type">
+          {% for key, label in boards.items %}
+          <a href="?board={{ key }}&period={{ period }}" class="segment{% if key == board %} active{% endif %}"
+            {% if key == board %}aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </div>
+
+        {% if page.object_list %}
+        <div class="standings-table-wrap">
+          <table class="standings-table">
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Member</th>
+                <th scope="col" class="number">Points</th>
+                <th scope="col" class="number">Solved</th>
+                <th scope="col" class="number">Clean</th>
+                <th scope="col" class="number">Played</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in page %}
+              <tr{% if row.user_id == user.id %} class="is-me"{% endif %}>
+                <td class="rank">#{{ row.rank }}</td>
+                <td>
+                  <a href="{% url 'user_profile' row.member.username %}" class="member-link">
+                    <span class="player-avatar small black">{{ row.member.initials }}</span>
+                    {{ row.member.display_name }}
+                  </a>
+                </td>
+                <td class="number points">{{ row.total_points }}</td>
+                <td class="number">{{ row.solved_count }}</td>
+                <td class="number">{{ row.clean_count }}</td>
+                <td class="number">{{ row.played_count }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page.has_other_pages %}
+        <nav class="pagination" aria-label="Standings pages">
+          {% if page.has_previous %}
+          <a href="?board={{ board }}&period={{ period }}&page={{ page.previous_page_number }}" class="round-button" aria-label="Previous page">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </a>
+          {% endif %}
+          <span class="page-count">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}
+          <a href="?board={{ board }}&period={{ period }}&page={{ page.next_page_number }}" class="round-button" aria-label="Next page">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </a>
+          {% endif %}
+        </nav>
+        {% endif %}
+        {% elif board == "custom" %}
+        <p class="empty-state">No custom club puzzles have been published yet.</p>
+        {% else %}
+        <p class="empty-state">No scores yet. Solve today's puzzle to get on the board.</p>
+        {% endif %}
+      </section>
+
+      <aside class="side-column">
+        <section class="panel controls-panel">
+          <h3>Your standing</h3>
+          {% if not user.is_authenticated %}
+          <p class="panel-note">Log in and solve the daily puzzle to appear on the leaderboard.</p>
+          {% elif my_row %}
+          <div class="my-standing">
+            <div><span class="stat-value">#{{ my_row.rank }}</span><span class="stat-label">Rank</span></div>
+            <div><span class="stat-value">{{ my_row.total_points }}</span><span class="stat-label">Points</span></div>
+            <div><span class="stat-value">{{ my_row.solved_count }}</span><span class="stat-label">Solved</span></div>
+          </div>
+          {% else %}
+          <p class="panel-note">You have no puzzles on this board yet.</p>
+          {% endif %}
+
+          {% if my_recent_attempts %}
+          <h3>Your recent puzzles</h3>
+          <ul class="attempt-history">
+            {% for attempt in my_recent_attempts %}
+            <li>
+              <span>
+                <strong>{{ attempt.puzzle.get_source_display }}</strong>
+                <span class="attempt-date">{{ attempt.started_at|date:"j M Y" }}</span>
+              </span>
+              {% if attempt.solved %}
+              <span class="theme-chip solved">Solved · +{{ attempt.points }}</span>
+              {% elif attempt.revealed_solution %}
+              <span class="theme-chip">Solution viewed · 0</span>
+              {% else %}
+              <span class="theme-chip">In progress</span>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">How scoring works</h3>
+          <ul class="scoring-rules">
+            <li><span>Solved with no mistakes or hints</span><strong>{{ points.clean }} points</strong></li>
+            <li><span>Solved after a wrong move</span><strong>{{ points.mistake }} points</strong></li>
+            <li><span>Solved after using a hint</span><strong>{{ points.hint }} point</strong></li>
+            <li><span>Solution shown</span><strong>0 points</strong></li>
+          </ul>
+          <p class="panel-note">
+            Each puzzle scores once per member. The daily puzzle counts if you start it on the day it is the daily
+            puzzle. Equal points are split by puzzles solved; members level on both share a rank.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <strong>Chess Club IIITH</strong>
+          <span>International Institute of Information Technology, Hyderabad</span>
+        </div>
+        <div class="footer-links">
+          <a href="{% url 'home' %}">Home</a>
+          <a href="{% url 'leaderboard' %}">Leaderboard</a>
+          <a href="{% url 'tournaments' %}">Tournaments</a>
+          <a href="{% url 'profile' %}">Profiles</a>
+          <a href="mailto:chessclub@students.iiit.ac.in">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="{% static 'js/main.js' %}"></script>
+</body>
+
+</html>
