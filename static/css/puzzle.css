@@ -123,7 +123,6 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 9999px;
   background: var(--success-container);
   color: var(--on-success-container);
   font-size: 12px;
@@ -134,7 +133,6 @@
 .live-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
   background: var(--success);
 }
 
@@ -152,7 +150,6 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 9999px;
   border: 1px solid var(--outline-variant);
   background: var(--surface);
   color: var(--on-surface-variant);
@@ -172,7 +169,6 @@
   justify-content: center;
   gap: 8px;
   padding: 10px 16px;
-  border-radius: 9999px;
   border: 1px solid var(--outline-variant);
   background: var(--surface);
   color: var(--on-surface);
@@ -197,7 +193,6 @@
   z-index: 20;
   white-space: nowrap;
   padding: 4px 10px;
-  border-radius: 6px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -253,7 +248,6 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
-  border-radius: 16px;
   border: 1px solid var(--outline-variant);
   background: var(--surface-low);
 }
@@ -276,7 +270,6 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
   font-size: 12px;
   font-weight: 500;
 }
@@ -310,7 +303,6 @@
 
 .turn-box {
   padding: 6px 16px;
-  border-radius: 12px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 14px;
@@ -326,7 +318,6 @@
 
 .board-card {
   padding: 12px;
-  border-radius: 16px;
   border: 1px solid var(--outline-variant);
   background: var(--surface);
 }
@@ -336,7 +327,6 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 6px;
   border: 1px solid var(--outline-variant);
   user-select: none;
   touch-action: manipulation;
@@ -371,7 +361,6 @@
   content: '';
   position: absolute;
   inset: 38%;
-  border-radius: 50%;
   background: var(--board-dot);
 }
 
@@ -379,7 +368,6 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 50%;
   box-shadow: inset 0 0 0 4px var(--board-dot);
 }
 
@@ -436,7 +424,6 @@
   transform: translateX(-50%);
   z-index: 3;
   padding: 10px 24px;
-  border-radius: 9999px;
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
@@ -460,7 +447,6 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   padding: 12px;
-  border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   box-shadow: 0 4px 16px rgba(25, 28, 35, 0.25);
@@ -471,7 +457,6 @@
 }
 
 .promotion-picker button {
-  border-radius: 9999px;
   border: 1px solid var(--outline-variant);
   background: var(--surface-low);
   color: var(--on-surface);
@@ -488,7 +473,6 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px;
-  border-radius: 16px;
   border: 1px solid var(--outline-variant);
   background: var(--surface-low);
 }
@@ -533,7 +517,6 @@
   position: relative;
   max-height: 320px;
   overflow-y: auto;
-  border-radius: 12px;
   border: 1px solid var(--outline-variant);
   background: var(--surface);
   font-family: var(--font-mono);
@@ -565,7 +548,6 @@
   margin: -2px -6px;
   padding: 2px 6px;
   border: none;
-  border-radius: 6px;
   background: none;
   font: inherit;
   color: var(--on-surface);
@@ -607,7 +589,6 @@
 .puzzle-status {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 12px;
   font-size: 15px;
   line-height: 22px;
   font-weight: 500;
@@ -636,7 +617,6 @@
 
 .theme-chip {
   padding: 4px 10px;
-  border-radius: 9999px;
   background: var(--surface-container);
   color: var(--on-surface-variant);
   font-size: 12px;
@@ -673,14 +653,12 @@ a.pill-button {
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border-radius: 9999px;
   background: var(--surface-container);
   align-self: flex-start;
 }
 
 .segment {
   padding: 6px 14px;
-  border-radius: 9999px;
   font-family: var(--font-body);
   font-size: 13px;
   line-height: 18px;
@@ -701,7 +679,6 @@ a.pill-button {
 
 .standings-table-wrap {
   overflow-x: auto;
-  border-radius: 12px;
   border: 1px solid var(--outline-variant);
   background: var(--surface);
 }
@@ -798,7 +775,6 @@ a.pill-button {
   margin: 0;
   padding: 32px 16px;
   text-align: center;
-  border-radius: 12px;
   border: 1px dashed var(--outline-variant);
   color: var(--on-surface-variant);
 }
@@ -814,7 +790,6 @@ a.pill-button {
   flex-direction: column;
   gap: 2px;
   padding: 12px;
-  border-radius: 12px;
   background: var(--surface-low);
 }
 

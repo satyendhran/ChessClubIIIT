@@ -478,15 +478,15 @@ class PuzzleBoard {
         <path d="M0,0 V4 L3,2 Z" fill="${color}"></path>
       </marker>`).join('');
     const shapes = this.drawings.map((drawing) => (
-      drawing.from === drawing.to ? this.circleShape(drawing) : this.arrowShape(drawing)
+      drawing.from === drawing.to ? this.squareShape(drawing) : this.arrowShape(drawing)
     )).join('');
     this.drawingsElement.innerHTML = `<defs>${arrowheads}</defs>${shapes}`;
   }
 
-  circleShape({ from, color }) {
+  squareShape({ from, color }) {
     const center = this.squareCenter(from);
-    return `<circle cx="${center.x}" cy="${center.y}" r="0.45" fill="none"
-      stroke="${DRAWING_COLORS[color]}" stroke-width="0.07"></circle>`;
+    return `<rect x="${center.x - 0.44}" y="${center.y - 0.44}" width="0.88" height="0.88" fill="none"
+      stroke="${DRAWING_COLORS[color]}" stroke-width="0.07"></rect>`;
   }
 
   arrowShape({ from, to, color }) {
@@ -497,7 +497,7 @@ class PuzzleBoard {
     const stopX = end.x - (end.x - start.x) * roomForArrowhead;
     const stopY = end.y - (end.y - start.y) * roomForArrowhead;
     return `<line x1="${start.x}" y1="${start.y}" x2="${stopX}" y2="${stopY}"
-      stroke="${DRAWING_COLORS[color]}" stroke-width="0.16" stroke-linecap="round"
+      stroke="${DRAWING_COLORS[color]}" stroke-width="0.16" stroke-linecap="butt"
       marker-end="url(#arrowhead-${color})"></line>`;
   }
 
